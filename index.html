@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ZIP Web Sandbox & Permanent Link</title>
+  <style>
+    :root {
+      --bg-dark: #090d16;
+      --bg-panel: #111827;
+      --bg-card: #1e293b;
+      --border: #334155;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg-dark); color: var(--text-main); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* Standalone View Mode (เมื่อเปิดผ่านลิงก์ #project=... หรือ #data=...) */
+    body.standalone-mode #mainApp { display: none !important; }
+    body.standalone-mode #standaloneView { display: flex !important; }
+    #standaloneView { display: none; flex-direction: column; height: 100dvh; width: 100vw; background: #fff; }
+    .standalone-bar {
+      height: 40px; background: #0f172a; color: #e2e8f0; display: flex; align-items: center;
+      justify-content: space-between; padding: 0 12px; font-size: 12px; border-bottom: 1px solid #1e293b; shrink: 0;
+    }
+    .standalone-bar button {
+      background: #334155; color: #fff; border: none; padding: 4px 10px; border-radius: 6px; font-size: 11px; cursor: pointer;
+    }
+    #standaloneFrame { flex: 1; width: 100%; border: none; background: #fff; }
+
+    /* Top Header */
+    header {
+      background: var(--bg-panel); border-bottom: 1px solid var(--border);
+      padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
+    .logo-badge {
+      width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, #6366f1, #a855f7);
+      display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800;
+    }
+    .pro-tag { background: rgba(99,102,241,0.2); color: #a5b4fc; font-size: 10px; padding: 2px 6px; border-radius: 99px; }
+
+    .top-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      border: none; border-radius: 8px; padding: 7px 12px; font-size: 12px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: 0.15s; color: #fff;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #064e3b; }
+    .btn-dark { background: var(--bg-card); border: 1px solid var(--border); color: var(--text-main); }
+    .btn-warning { background: rgba(245,158,11,0.18); border: 1px solid rgba(245,158,11,0.4); color: #fcd34d; }
+    .btn-danger { background: rgba(239,68,68,0.18); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5; }
+
+    /* Link Control Bar */
+    .link-bar {
+      background: #0d1322; border-bottom: 1px solid var(--border); padding: 8px 14px;
+      display: none; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+    }
+    .link-bar.active { display: flex; }
+    .url-box {
+      flex: 1; min-width: 200px; display: flex; align-items: center; gap: 8px;
+      background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px; padding: 5px 10px;
+    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warning); shrink: 0; }
+    .status-dot.permanent { background: var(--success); box-shadow: 0 0 8px var(--success); }
+    .url-box input {
+      width: 100%; background: transparent; border: none; color: #cbd5e1; font-size: 12px; outline: none;
+    }
+    .link-mode-badge {
+      font-size: 10px; padding: 2px 7px; border-radius: 6px; font-weight: 700; white-space: nowrap;
+      background: rgba(245,158,11,0.15); color: #fbbf24;
+    }
+    .link-mode-badge.permanent { background: rgba(16,185,129,0.15); color: #34d399; }
+
+    /* Mobile & Desktop Navigation Tabs */
+    .nav-tabs {
+      display: flex; background: var(--bg-panel); border-bottom: 1px solid var(--border); shrink: 0;
+    }
+    .tab-btn {
+      flex: 1; padding: 10px; background: transparent; border: none; border-bottom: 2px solid transparent;
+      color: var(--text-muted); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { color: #818cf8; border-bottom-color: #6366f1; background: rgba(99,102,241,0.06); }
+
+    /* Workspace */
+    .workspace { flex: 1; position: relative; overflow: hidden; display: flex; }
+    .pane { display: none; width: 100%; height: 100%; flex-direction: column; overflow: hidden; }
+    .pane.active { display: flex; }
+
+    @media (min-width: 900px) {
+      .nav-tabs { display: none; }
+      .pane { display: flex !important; }
+      #paneFiles { width: 250px; border-right: 1px solid var(--border); shrink: 0; }
+      #paneCode { width: 42%; border-right: 1px solid var(--border); shrink: 0; }
+      #panePreview { flex: 1; }
+    }
+
+    /* Empty Dropzone */
+    .empty-overlay {
+      position: absolute; inset: 0; background: var(--bg-dark); z-index: 20;
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .empty-overlay.hidden { display: none; }
+    .drop-card {
+      max-width: 420px; width: 100%; background: var(--bg-panel); border: 2px dashed var(--border);
+      border-radius: 18px; padding: 32px 20px; text-align: center;
+    }
+    .drop-card h2 { font-size: 18px; margin: 12px 0 8px; }
+    .drop-card p { font-size: 13px; color: var(--text-muted); line-height: 1.5; margin-bottom: 20px; }
+
+    /* File List */
+    .pane-header {
+      height: 38px; background: #0f172a; border-bottom: 1px solid var(--border);
+      padding: 0 12px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text-muted); shrink: 0;
+    }
+    .file-list { flex: 1; overflow-y: auto; padding: 8px; }
+    .file-item {
+      width: 100%; text-align: left; background: transparent; border: none; color: #cbd5e1;
+      padding: 8px 10px; border-radius: 8px; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 8px;
+    }
+    .file-item:hover, .file-item.active { background: var(--bg-card); color: #fff; }
+
+    /* Code Lighting & Live Editor */
+    .code-area { flex: 1; position: relative; overflow: auto; background: #0d1117; }
+    pre#codeHighlight {
+      margin: 0; padding: 14px; font-family: "Fira Code", monospace; font-size: 12.5px;
+      line-height: 1.55; white-space: pre-wrap; word-break: break-all; color: #e6edf3;
+    }
+    textarea#codeEditor {
+      display: none; width: 100%; height: 100%; background: #0d1117; color: #f8fafc; border: none;
+      padding: 14px; font-family: "Fira Code", monospace; font-size: 13px; line-height: 1.55; resize: none; outline: none;
+    }
+    .hl-tag { color: #7ee787; }
+    .hl-attr { color: #79c0ff; }
+    .hl-str { color: #a5d6ff; }
+    .hl-kw { color: #ff7b72; }
+    .hl-com { color: #8b949e; font-style: italic; }
+
+    /* Preview Iframe */
+    iframe#previewFrame { flex: 1; width: 100%; border: none; background: #fff; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 50;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: var(--bg-panel); border: 1px solid var(--border); border-radius: 16px;
+      width: 100%; max-width: 460px; max-height: 85dvh; display: flex; flex-direction: column; overflow: hidden;
+    }
+    .modal-head {
+      padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-weight: 700;
+    }
+    .modal-body { padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; font-size: 13px; }
+    .input-field {
+      width: 100%; background: var(--bg-dark); border: 1px solid var(--border); color: #fff;
+      padding: 10px 12px; border-radius: 8px; font-size: 13px; outline: none;
+    }
+    .saved-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .saved-card-top { display: flex; justify-content: space-between; align-items: center; }
+    .saved-card-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: #1e293b; color: #fff; border: 1px solid #475569; padding: 10px 18px;
+      border-radius: 99px; font-size: 12.5px; z-index: 100; box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+      display: none; white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Hidden File Input (แยกออกจากปุ่ม 100% เพื่อแก้บั๊กกดไม่ติดบนมือถือ) -->
+  <input type="file" id="zipFileInput" style="display:none" />
+  <input type="file" id="backupImportInput" accept=".json" style="display:none" />
+
+  <!-- โหมดเปิดลิงก์ถาวรแบบเต็มจอ (ทำงานทันทีเมื่อเปิดลิงก์ที่บันทึกไว้ แม้ปิดหน้าหลักไปแล้ว) -->
+  <div id="standaloneView">
+    <div class="standalone-bar">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="color:#34d399;">●</span>
+        <strong id="standaloneTitle">กำลังรันเว็บที่บันทึกไว้...</strong>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button onclick="exitStandaloneToEditor()">✏️ เปิดในตัวแก้ไข</button>
+      </div>
+    </div>
+    <iframe id="standaloneFrame"></iframe>
+  </div>
+
+  <!-- หน้าแอปพลิเคชันหลัก -->
+  <div id="mainApp" style="display:flex;flex-direction:column;height:100dvh;overflow:hidden;">
+    <header>
+      <div class="brand">
+        <div class="logo-badge">Z</div>
+        <span>ZIP Sandbox</span>
+        <span class="pro-tag">PERMANENT</span>
+      </div>
+      <div class="top-actions">
+        <button class="btn btn-warning" onclick="openSavedModal()">📂 โปรเจกต์ที่บันทึก (<span id="savedCount">0</span>)</button>
+        <button class="btn btn-dark" onclick="openEmailModal()">📧 <span id="emailBtnLabel">ผูกอีเมล</span></button>
+        <button class="btn btn-primary" onclick="triggerZipUpload()">+ เลือกไฟล์ ZIP</button>
+      </div>
+    </header>
+
+    <!-- แถบจัดการลิงก์ (ชั่วคราว vs ถาวรเปิดได้ตลอดเวลา) -->
+    <div id="linkBar" class="link-bar">
+      <div class="url-box">
+        <span id="statusDot" class="status-dot"></span>
+        <span id="linkModeBadge" class="link-mode-badge">ลิงก์ชั่วคราว</span>
+        <input type="text" id="shareLinkInput" readonly />
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button id="savePermanentBtn" class="btn btn-success" onclick="saveCurrentProjectPermanent()">💾 บันทึกให้ลิงก์เปิดได้ตลอดเวลา</button>
+        <button class="btn btn-dark" onclick="copyShareLink()">📋 Copy ลิงก์</button>
+        <button class="btn btn-primary" onclick="openMiniPopup()">🗗 เปิดหน้าต่างย่อ</button>
+      </div>
+    </div>
+
+    <!-- แถบสลับหน้าจอบนมือถือ -->
+    <div class="nav-tabs">
+      <button class="tab-btn active" data-tab="panePreview" onclick="switchTab('panePreview', this)">🌐 หน้าเว็บที่รัน</button>
+      <button class="tab-btn" data-tab="paneCode" onclick="switchTab('paneCode', this)">💻 โค้ด & แก้ไข</button>
+      <button class="tab-btn" data-tab="paneFiles" onclick="switchTab('paneFiles', this)">📁 ไฟล์ทั้งหมด</button>
+    </div>
+
+    <div class="workspace">
+      <!-- หน้าแรกตอนยังไม่ได้อัปโหลด -->
+      <div id="emptyOverlay" class="empty-overlay">
+        <div class="drop-card">
+          <div style="font-size:42px;">🚀</div>
+          <h2>ลากไฟล์ ZIP มาวางเพื่อทดสอบและสร้างลิงก์</h2>
+          <p>สแกนโค้ดทั้งหมด แก้ไขโค้ดสดแล้วรันใหม่ทันที และกดบันทึกเพื่อให้ลิงก์เปิดซ้ำได้ตลอดเวลาแม้ปิดเว็บหลักไปแล้ว</p>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+            <button class="btn btn-primary" style="padding:11px 20px;font-size:14px;" onclick="triggerZipUpload()">เลือกไฟล์ ZIP จากเครื่อง</button>
+            <button class="btn btn-dark" style="padding:11px 16px;font-size:14px;" onclick="openSavedModal()">📂 เปิดงานที่บันทึกไว้</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ส่วนที่ 1: โครงสร้างไฟล์ -->
+      <aside id="paneFiles" class="pane">
+        <div class="pane-header">
+          <span>โครงสร้างไฟล์</span>
+          <span id="fileTotalBadge">0 ไฟล์</span>
+        </div>
+        <div id="fileList" class="file-list"></div>
+      </aside>
+
+      <!-- ส่วนที่ 2: Lighting โค้ด & แก้ไขโค้ดสด -->
+      <section id="paneCode" class="pane">
+        <div class="pane-header">
+          <span id="activeFileName" style="color:#fff;font-weight:600;truncate;">ยังไม่ได้เลือกไฟล์</span>
+          <div style="display:flex;gap:6px;">
+            <button id="toggleEditBtn" class="btn btn-dark" style="padding:3px 9px;font-size:11px;" onclick="toggleCodeEdit()">✏️ แก้ไขโค้ด</button>
+            <button id="applyCodeBtn" class="btn btn-success" style="display:none;padding:3px 9px;font-size:11px;" onclick="applyLiveCodeEdit()">▶ รันโค้ดใหม่</button>
+          </div>
+        </div>
+        <div class="code-area">
+          <pre id="codeHighlight">เลือกไฟล์เพื่อดูโค้ด...</pre>
+          <textarea id="codeEditor" spellcheck="false"></textarea>
+        </div>
+      </section>
+
+      <!-- ส่วนที่ 3: หน้าจอแสดงผลเว็บ -->
+      <section id="panePreview" class="pane active">
+        <div class="pane-header">
+          <span>Live Preview</span>
+          <button class="btn btn-dark" style="padding:3px 9px;font-size:11px;" onclick="renderPreview()">↻ รีเฟรชหน้าจอ</button>
+        </div>
+        <iframe id="previewFrame"></iframe>
+      </section>
+    </div>
+  </div>
+
+  <!-- Modal: โปรเจกต์ที่บันทึกไว้ถาวร -->
+  <div id="savedModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span>📂 โปรเจกต์ที่บันทึก (เปิดลิงก์ได้ตลอดเวลา)</span>
+        <button class="btn btn-dark" style="padding:4px 8px;" onclick="closeModal('savedModal')">✕</button>
+      </div>
+      <div class="modal-body" id="savedListContainer"></div>
+    </div>
+  </div>
+
+  <!-- Modal: ผูกอีเมล & สำรองข้อมูล -->
+  <div id="emailModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span>📧 ผูกอีเมล & บันทึกข้อมูลถาวร</span>
+        <button class="btn btn-dark" style="padding:4px 8px;" onclick="closeModal('emailModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="color:var(--text-muted);">ผูกอีเมลของคุณเพื่อเก็บประวัติโปรเจกต์และส่งสำรองลิงก์ถาวรเข้าอีเมลไว้เปิดได้ทุกเมื่อ</p>
+        <input type="email" id="userEmailInput" class="input-field" placeholder="กรอกอีเมลของคุณ เช่น name@gmail.com" />
+        <button class="btn btn-primary" style="justify-content:center;padding:10px;" onclick="saveUserEmail()">💾 บันทึกการผูกอีเมล</button>
+        <hr style="border-color:var(--border);" />
+        <button class="btn btn-success" style="justify-content:center;padding:10px;" onclick="sendBackupToEmail()">✉️ ส่งข้อมูลทั้งหมดเข้าอีเมล</button>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-dark" style="flex:1;justify-content:center;" onclick="exportBackupJson()">⬇️ โหลดไฟล์สำรอง (.json)</button>
+          <button class="btn btn-dark" style="flex:1;justify-content:center;" onclick="document.getElementById('backupImportInput').click()">⬆️ กู้คืนจากไฟล์สำรอง</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // ==========================================
+    // 1. ระบบฐานข้อมูลถาวร IndexedDB (ไม่หายเมื่อปิดเว็บ)
+    // ==========================================
+    const DB_NAME = 'ZipSandboxPermanentDB';
+    const STORE_NAME = 'projects';
+    let dbInstance = null;
+
+    function initDB() {
+      return new Promise((resolve) => {
+        if (!window.indexedDB) return resolve(null);
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = (e) => {
+          dbInstance = e.target.result;
+          resolve(dbInstance);
+        };
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    async function dbSaveProject(project) {
+      await initDB();
+      if (dbInstance) {
+        return new Promise((resolve) => {
+          const tx = dbInstance.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).put(project);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        });
+      }
+      // Fallback กรณีเปิดผ่าน file:// หรือ content://
+      const all = JSON.parse(localStorage.getItem('zip_saved_projects') || '{}');
+      all[project.id] = project;
+      localStorage.setItem('zip_saved_projects', JSON.stringify(all));
+      return true;
+    }
+
+    async function dbGetProject(id) {
+      await initDB();
+      if (dbInstance) {
+        return new Promise((resolve) => {
+          const tx = dbInstance.transaction(STORE_NAME, 'readonly');
+          const req = tx.objectStore(STORE_NAME).get(id);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      }
+      const all = JSON.parse(localStorage.getItem('zip_saved_projects') || '{}');
+      return all[id] || null;
+    }
+
+    async function dbGetAllProjects() {
+      await initDB();
+      if (dbInstance) {
+        return new Promise((resolve) => {
+          const tx = dbInstance.transaction(STORE_NAME, 'readonly');
+          const req = tx.objectStore(STORE_NAME).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => resolve([]);
+        });
+      }
+      const all = JSON.parse(localStorage.getItem('zip_saved_projects') || '{}');
+      return Object.values(all);
+    }
+
+    async function dbDeleteProject(id) {
+      await initDB();
+      if (dbInstance) {
+        return new Promise((resolve) => {
+          const tx = dbInstance.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).delete(id);
+          tx.oncomplete = () => resolve(true);
+        });
+      }
+      const all = JSON.parse(localStorage.getItem('zip_saved_projects') || '{}');
+      delete all[id];
+      localStorage.setItem('zip_saved_projects', JSON.stringify(all));
+      return true;
+    }
+
+    // ==========================================
+    // 2. ตัวแปรสถานะของโปรเจกต์ปัจจุบัน
+    // ==========================================
+    let currentProjectId = null;
+    let currentProjectName = 'untitled-web';
+    let isPermanentSaved = false;
+    let projectFiles = {}; // { "index.html": { content: "...", isBinary: false, mime: "text/html" } }
+    let activeFilePath = null;
+    let isEditingCode = false;
+    let tempBlobUrl = null;
+    const sessionChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('zip_temp_session') : null;
+    const sessionToken = 'tmp-' + Math.random().toString(36).slice(2, 10);
+
+    // ส่งสัญญาณชีพสำหรับลิงก์ชั่วคราว (จะปิดตัวเองถ้ายังไม่กดบันทึกแล้วปิดเว็บหลัก)
+    if (sessionChannel) {
+      setInterval(() => {
+        if (!isPermanentSaved && tempBlobUrl) {
+          sessionChannel.postMessage({ type: 'PING', token: sessionToken });
+        }
+      }, 1000);
+      window.addEventListener('beforeunload', () => {
+        if (!isPermanentSaved) {
+          sessionChannel.postMessage({ type: 'KILL', token: sessionToken });
+        }
+      });
+    }
+
+    // ==========================================
+    // 3. ระบบแตกไฟล์ ZIP ด้วย DecompressionStream ในตัวเบราว์เซอร์
+    // ==========================================
+    function triggerZipUpload() {
+      const inp = document.getElementById('zipFileInput');
+      inp.value = '';
+      inp.click();
+    }
+
+    document.getElementById('zipFileInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      showToast('⏳ กำลังสแกนและแตกไฟล์...');
+
+      try {
+        currentProjectId = 'proj-' + Date.now();
+        currentProjectName = file.name.replace(/\.zip$/i, '');
+        isPermanentSaved = false;
+        projectFiles = {};
+
+        if (file.name.toLowerCase().endsWith('.html') || file.name.toLowerCase().endsWith('.htm')) {
+          const text = await file.text();
+          projectFiles['index.html'] = { content: text, isBinary: false, mime: 'text/html' };
+        } else {
+          const buffer = await file.arrayBuffer();
+          await extractZipBuffer(buffer);
+        }
+
+        if (Object.keys(projectFiles).length === 0) {
+          return showToast('❌ ไม่พบไฟล์ที่อ่านได้ในไฟล์นี้');
+        }
+
+        onProjectLoaded();
+        showToast('✅ โหลดไฟล์สำเร็จ! กดบันทึกเพื่อให้ลิงก์เปิดได้ตลอดเวลา');
+      } catch (err) {
+        console.error(err);
+        showToast('❌ อ่านไฟล์ไม่สำเร็จ กรุณาตรวจสอบไฟล์ ZIP');
+      }
+    });
+
+    async function extractZipBuffer(arrayBuffer) {
+      const view = new DataView(arrayBuffer);
+      const u8 = new Uint8Array(arrayBuffer);
+      let eocdOffset = -1;
+
+      for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) {
+        if (view.getUint32(i, true) === 0x06054b50) { eocdOffset = i; break; }
+      }
+      if (eocdOffset === -1) throw new Error('Invalid ZIP');
+
+      const totalEntries = view.getUint16(eocdOffset + 10, true);
+      let cdOffset = view.getUint32(eocdOffset + 16, true);
+      const rawEntries = [];
+
+      for (let i = 0; i < totalEntries; i++) {
+        if (view.getUint32(cdOffset, true) !== 0x02014b50) break;
+        const method = view.getUint16(cdOffset + 10, true);
+        const compSize = view.getUint32(cdOffset + 20, true);
+        const nameLen = view.getUint16(cdOffset + 28, true);
+        const extraLen = view.getUint16(cdOffset + 30, true);
+        const commentLen = view.getUint16(cdOffset + 32, true);
+        const localHeaderOffset = view.getUint32(cdOffset + 42, true);
+
+        const rawName = new TextDecoder().decode(u8.slice(cdOffset + 46, cdOffset + 46 + nameLen));
+        cdOffset += 46 + nameLen + extraLen + commentLen;
+
+        if (rawName.endsWith('/') || rawName.startsWith('__MACOSX')) continue;
+
+        const localNameLen = view.getUint16(localHeaderOffset + 26, true);
+        const localExtraLen = view.getUint16(localHeaderOffset + 28, true);
+        const dataStart = localHeaderOffset + 30 + localNameLen + localExtraLen;
+        const compData = u8.slice(dataStart, dataStart + compSize);
+
+        let uncompBytes;
+        if (method === 0) {
+          uncompBytes = compData;
+        } else if (method === 8) {
+          const ds = new DecompressionStream('deflate-raw');
+          const writer = ds.writable.getWriter();
+          writer.write(compData);
+          writer.close();
+          const resp = new Response(ds.readable);
+          uncompBytes = new Uint8Array(await resp.arrayBuffer());
+        } else {
+          continue;
+        }
+        rawEntries.push({ rawName, uncompBytes });
+      }
+
+      // ตัดชื่อโฟลเดอร์ชั้นนอกสุดออกอัตโนมัติ (ถ้าบีบอัดมาทั้งโฟลเดอร์)
+      const firstSlash = rawEntries[0]?.rawName.indexOf('/');
+      const prefix = (firstSlash > 0 && rawEntries.every(e => e.rawName.startsWith(rawEntries[0].rawName.slice(0, firstSlash + 1))))
+        ? rawEntries[0].rawName.slice(0, firstSlash + 1) : '';
+
+      for (const item of rawEntries) {
+        const cleanPath = item.rawName.slice(prefix.length);
+        if (!cleanPath) continue;
+        const mime = getMime(cleanPath);
+        const isText = /^(text\/|application\/(javascript|json|xml|svg))/.test(mime);
+
+        if (isText) {
+          const text = new TextDecoder().decode(item.uncompBytes);
+          projectFiles[cleanPath] = { content: text, isBinary: false, mime };
+        } else {
+          const b64 = uint8ToBase64(item.uncompBytes);
+          projectFiles[cleanPath] = { content: `data:${mime};base64,${b64}`, isBinary: true, mime };
+        }
+      }
+    }
+
+    function uint8ToBase64(u8) {
+      let bin = '';
+      for (let i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
+      return btoa(bin);
+    }
+
+    function getMime(path) {
+      const ext = path.split('.').pop().toLowerCase();
+      const map = {
+        html: 'text/html', htm: 'text/html', css: 'text/css', js: 'application/javascript',
+        json: 'application/json', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg',
+        jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', txt: 'text/plain', md: 'text/plain'
+      };
+      return map[ext] || 'text/plain';
+    }
+
+    // ==========================================
+    // 4. สร้างไฟล์ HTML แบบ Self-Contained (รวม CSS/JS/รูปภาพทั้งหมดไว้ด้วยกัน)
+    // ทำให้เปิดผ่านลิงก์ถาวร #project=... ได้ตลอดเวลาแม้ปิดเว็บหลักไปแล้ว!
+    // ==========================================
+    function buildBundledHtml(filesMap, includeTempWatchdog = false) {
+      const entryKey = Object.keys(filesMap).find(k => k.toLowerCase() === 'index.html')
+        || Object.keys(filesMap).find(k => k.toLowerCase().endsWith('.html'));
+
+      if (!entryKey) {
+        return '<div style="font-family:sans-serif;padding:40px;text-align:center;"><h2>ไม่พบไฟล์ index.html ในโปรเจกต์นี้</h2></div>';
+      }
+
+      let html = filesMap[entryKey].content;
+
+      // แทนที่ <link rel="stylesheet" href="..."> ด้วย <style>...</style>
+      html = html.replace(/<link[^>]+href=["']([^"']+)["'][^>]*>/gi, (match, href) => {
+        if (!/stylesheet/i.test(match)) return match;
+        const clean = normalizePath(href);
+        if (filesMap[clean] && !filesMap[clean].isBinary) {
+          return `<style>
+${filesMap[clean].content}
+</style>`;
+        }
+        return match;
+      });
+
+      // แทนที่ <script src="..."><\/script> ด้วย <script>...<\/script>
+      html = html.replace(/<script[^>]+src=["']([^"']+)["'][^>]*><\/script>/gi, (match, src) => {
+        const clean = normalizePath(src);
+        if (filesMap[clean] && !filesMap[clean].isBinary) {
+          return `<script>
+${filesMap[clean].content}
+<\/script>`;
+        }
+        return match;
+      });
+
+      // แทนที่รูปภาพ src="..." เป็น Data URI
+      html = html.replace(/(src|href)=["']([^"']+)["']/gi, (match, attr, val) => {
+        const clean = normalizePath(val);
+        if (filesMap[clean] && filesMap[clean].isBinary) {
+          return `${attr}="${filesMap[clean].content}"`;
+        }
+        return match;
+      });
+
+      // ถ้าเป็นโหมดชั่วคราว (ยังไม่กดบันทึก) ให้ใส่ตัวตรวจจับการปิดเว็บหลัก
+      if (includeTempWatchdog) {
+        const watchdog = `
+        <script>
+          (function(){
+            if (!('BroadcastChannel' in window)) return;
+            const ch = new BroadcastChannel('zip_temp_session');
+            let last = Date.now();
+            ch.onmessage = (e) => {
+              if (e.data.token !== '${sessionToken}') return;
+              if (e.data.type === 'PING') last = Date.now();
+              if (e.data.type === 'KILL') expire();
+            };
+            setInterval(() => { if (Date.now() - last > 3000) expire(); }, 1500);
+            function expire() {
+              try { window.close(); } catch(e){}
+              document.body.innerHTML = '<div style="display:flex;height:100vh;align-items:center;justify-content:center;background:#090d16;color:#f87171;font-family:sans-serif;text-align:center;padding:20px;"><div><h2>⛔ ลิงก์ชั่วคราวหมดอายุแล้ว</h2><p style="color:#94a3b8;margin-top:8px;">หน้าเว็บหลักถูกปิดลง หากต้องการให้ลิงก์เปิดได้ตลอดเวลา กรุณากดปุ่ม "บันทึกให้ลิงก์เปิดได้ตลอดเวลา" ก่อนปิดเว็บครับ</p></div></div>';
+            }
+          })();
+        <\/script>`;
+        html += watchdog;
+      }
+
+      return html;
+    }
+
+    function normalizePath(p) {
+      return p.split('?')[0].split('#')[0].replace(/^\.?\//, '');
+    }
+
+    // ==========================================
+    // 5. การแสดงผล UI, Lighting โค้ด และแก้ไขโค้ดสด
+    // ==========================================
+    function onProjectLoaded() {
+      document.getElementById('emptyOverlay').classList.add('hidden');
+      document.getElementById('linkBar').classList.add('active');
+
+      const keys = Object.keys(projectFiles);
+      document.getElementById('fileTotalBadge').textContent = `${keys.length} ไฟล์`;
+
+      const listEl = document.getElementById('fileList');
+      listEl.innerHTML = '';
+      keys.forEach((path) => {
+        const btn = document.createElement('button');
+        btn.className = 'file-item';
+        btn.dataset.path = path;
+        btn.innerHTML = `<span>${projectFiles[path].isBinary ? '🖼️' : '📄'}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${path}</span>`;
+        btn.onclick = () => selectFile(path);
+        listEl.appendChild(btn);
+      });
+
+      const defaultFile = keys.find(k => k.toLowerCase() === 'index.html') || keys[0];
+      if (defaultFile) selectFile(defaultFile);
+
+      renderPreview();
+      updateLinkBarUI();
+    }
+
+    function selectFile(path) {
+      activeFilePath = path;
+      isEditingCode = false;
+      document.getElementById('activeFileName').textContent = path;
+      document.querySelectorAll('.file-item').forEach(el => {
+        el.classList.toggle('active', el.dataset.path === path);
+      });
+
+      const fileObj = projectFiles[path];
+      const pre = document.getElementById('codeHighlight');
+      const editor = document.getElementById('codeEditor');
+      const editBtn = document.getElementById('toggleEditBtn');
+      const applyBtn = document.getElementById('applyCodeBtn');
+
+      editor.style.display = 'none';
+      pre.style.display = 'block';
+      applyBtn.style.display = 'none';
+
+      if (fileObj.isBinary) {
+        editBtn.style.display = 'none';
+        pre.innerHTML = `<span class="hl-com">// ไฟล์รูปภาพ/ไบนารี (${fileObj.mime})</span>`;
+      } else {
+        editBtn.style.display = 'inline-flex';
+        editBtn.textContent = '✏️ แก้ไขโค้ด';
+        pre.innerHTML = highlightSyntax(fileObj.content);
+      }
+    }
+
+    function highlightSyntax(code) {
+      const esc = code.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      return esc
+        .replace(/(&lt;!--[\s\S]*?--&gt;|\/\*[\s\S]*?\*\/)/g, '<span class="hl-com">$1</span>')
+        .replace(/(&lt;\/?[a-zA-Z0-9-]+)/g, '<span class="hl-tag">$1</span>')
+        .replace(/([a-zA-Z-]+)=("[^"]*"|'[^']*')/g, '<span class="hl-attr">$1</span>=<span class="hl-str">$2</span>')
+        .replace(/(const|let|var|function|return|if|else|for|while|async|await)/g, '<span class="hl-kw">$1</span>');
+    }
+
+    function toggleCodeEdit() {
+      if (!activeFilePath || projectFiles[activeFilePath].isBinary) return;
+      isEditingCode = !isEditingCode;
+      const pre = document.getElementById('codeHighlight');
+      const editor = document.getElementById('codeEditor');
+      const editBtn = document.getElementById('toggleEditBtn');
+      const applyBtn = document.getElementById('applyCodeBtn');
+
+      if (isEditingCode) {
+        editor.value = projectFiles[activeFilePath].content;
+        pre.style.display = 'none';
+        editor.style.display = 'block';
+        editBtn.textContent = '👁️ ดูไฮไลต์';
+        applyBtn.style.display = 'inline-flex';
+        editor.focus();
+      } else {
+        pre.innerHTML = highlightSyntax(projectFiles[activeFilePath].content);
+        editor.style.display = 'none';
+        pre.style.display = 'block';
+        editBtn.textContent = '✏️ แก้ไขโค้ด';
+        applyBtn.style.display = 'none';
+      }
+    }
+
+    async function applyLiveCodeEdit() {
+      if (!activeFilePath) return;
+      const newCode = document.getElementById('codeEditor').value;
+      projectFiles[activeFilePath].content = newCode;
+
+      renderPreview();
+
+      // ถ้าโปรเจกต์นี้ถูกบันทึกถาวรแล้ว ให้อัปเดตลงฐานข้อมูลทันทีเพื่อให้ลิงก์ถาวรได้โค้ดล่าสุดเสมอ
+      if (isPermanentSaved && currentProjectId) {
+        await persistCurrentProject();
+        showToast('✅ อัปเดตโค้ดและบันทึกลงลิงก์ถาวรแล้ว!');
+      } else {
+        showToast('▶ รันโค้ดใหม่เรียบร้อยแล้ว');
+      }
+    }
+
+    function renderPreview() {
+      const bundled = buildBundledHtml(projectFiles, !isPermanentSaved);
+      document.getElementById('previewFrame').srcdoc = bundled;
+
+      if (tempBlobUrl) URL.revokeObjectURL(tempBlobUrl);
+      const blob = new Blob([bundled], { type: 'text/html;charset=utf-8' });
+      tempBlobUrl = URL.createObjectURL(blob);
+
+      updateLinkBarUI();
+    }
+
+    // ==========================================
+    // 6. ระบบบันทึกลิงก์ถาวร (เปิดได้ตลอดเวลา แม้ปิดเว็บหลักไปแล้ว!)
+    // ==========================================
+    function getBasePageUrl() {
+      return window.location.href.split('#')[0].split('?')[0];
+    }
+
+    function updateLinkBarUI() {
+      const dot = document.getElementById('statusDot');
+      const badge = document.getElementById('linkModeBadge');
+      const input = document.getElementById('shareLinkInput');
+      const saveBtn = document.getElementById('savePermanentBtn');
+
+      if (isPermanentSaved) {
+        dot.classList.add('permanent');
+        badge.classList.add('permanent');
+        badge.textContent = '🟢 ลิงก์ถาวร (เปิดได้ตลอดเวลา)';
+        // สร้างลิงก์ถาวรที่ชี้ตรงไปยังโปรเจกต์ในฐานข้อมูลของเว็บเรา
+        input.value = `${getBasePageUrl()}#project=${currentProjectId}`;
+        saveBtn.textContent = '✅ บันทึกถาวรแล้ว';
+      } else {
+        dot.classList.remove('permanent');
+        badge.classList.remove('permanent');
+        badge.textContent = '🟡 ลิงก์ชั่วคราว';
+        input.value = tempBlobUrl || '';
+        saveBtn.textContent = '💾 บันทึกให้ลิงก์เปิดได้ตลอดเวลา';
+      }
+    }
+
+    async function persistCurrentProject() {
+      const bundledHtml = buildBundledHtml(projectFiles, false);
+      const record = {
+        id: currentProjectId,
+        name: currentProjectName,
+        updatedAt: new Date().toLocaleString('th-TH'),
+        files: projectFiles,
+        bundledHtml: bundledHtml
+      };
+      await dbSaveProject(record);
+      await refreshSavedCount();
+    }
+
+    async function saveCurrentProjectPermanent() {
+      if (!currentProjectId || Object.keys(projectFiles).length === 0) return;
+      isPermanentSaved = true;
+      await persistCurrentProject();
+      renderPreview();
+      updateLinkBarUI();
+      showToast('🎉 บันทึกสำเร็จ! ลิงก์นี้เปิดใช้งานได้ตลอดเวลาแม้ปิดเว็บหลักไปแล้ว');
+    }
+
+    function copyShareLink() {
+      const val = document.getElementById('shareLinkInput').value;
+      if (!val) return;
+      navigator.clipboard.writeText(val).then(() => {
+        if (isPermanentSaved) {
+          showToast('📋 คัดลอกลิงก์ถาวรแล้ว! เปิดซ้ำใน Google ได้ตลอดเวลาไม่จำกัด');
+        } else {
+          showToast('📋 คัดลอกลิงก์ชั่วคราวแล้ว (กดบันทึกถ้าต้องการให้เปิดได้ตลอดเวลา)');
+        }
+      });
+    }
+
+    function openMiniPopup() {
+      const url = document.getElementById('shareLinkInput').value;
+      if (!url) return;
+      window.open(url, '_blank', 'width=430,height=760,menubar=no,toolbar=no,location=yes');
+    }
+
+    // ==========================================
+    // 7. ตรวจสอบเมื่อเปิดลิงก์ถาวร (#project=...) -> เปิดเว็บทันทีแม้ปิดหน้าหลักไปแล้ว!
+    // ==========================================
+    async function checkUrlHashOnStartup() {
+      const hash = window.location.hash;
+      if (hash.startsWith('#project=')) {
+        const projId = decodeURIComponent(hash.replace('#project=', '').trim());
+        const saved = await dbGetProject(projId);
+
+        if (saved && saved.bundledHtml) {
+          // เข้าสู่โหมดแสดงผลเว็บที่บันทึกไว้ทันที โดยไม่ขึ้น "ไม่สามารถเข้าถึงไฟล์ได้"
+          document.body.classList.add('standalone-mode');
+          document.getElementById('standaloneTitle').textContent = `${saved.name} (เปิดจากลิงก์ถาวร)`;
+          document.getElementById('standaloneFrame').srcdoc = saved.bundledHtml;
+          currentProjectId = saved.id;
+          currentProjectName = saved.name;
+          projectFiles = saved.files || {};
+          isPermanentSaved = true;
+        } else {
+          showToast('⚠️ ไม่พบโปรเจกต์นี้ในเครื่อง (อาจถูกลบหรือเปิดจากเครื่องอื่น)');
+        }
+      }
+    }
+
+    function exitStandaloneToEditor() {
+      document.body.classList.remove('standalone-mode');
+      history.replaceState(null, '', getBasePageUrl());
+      if (Object.keys(projectFiles).length > 0) {
+        onProjectLoaded();
+      }
+    }
+
+    // ==========================================
+    // 8. หน้าต่างจัดการโปรเจกต์ที่บันทึก & ผูกอีเมล
+    // ==========================================
+    async function refreshSavedCount() {
+      const list = await dbGetAllProjects();
+      document.getElementById('savedCount').textContent = list.length;
+    }
+
+    async function openSavedModal() {
+      const list = await dbGetAllProjects();
+      const container = document.getElementById('savedListContainer');
+      container.innerHTML = '';
+
+      if (list.length === 0) {
+        container.innerHTML = '<p style="text-align:center;color:var(--text-muted);padding:20px;">ยังไม่มีโปรเจกต์ที่บันทึกไว้</p>';
+      } else {
+        list.reverse().forEach((item) => {
+          const permUrl = `${getBasePageUrl()}#project=${item.id}`;
+          const card = document.createElement('div');
+          card.className = 'saved-card';
+          card.innerHTML = `
+            <div class="saved-card-top">
+              <div>
+                <strong>${item.name}</strong>
+                <div style="font-size:11px;color:var(--text-muted);">บันทึกเมื่อ: ${item.updatedAt}</div>
+              </div>
+              <span class="link-mode-badge permanent">เปิดได้ตลอด</span>
+            </div>
+            <div class="saved-card-actions">
+              <button class="btn btn-primary" onclick="loadSavedIntoEditor('${item.id}')">✏️ เปิดแก้ไข</button>
+              <button class="btn btn-success" onclick="window.open('${permUrl}', '_blank')">🌐 เปิดลิงก์เว็บ</button>
+              <button class="btn btn-dark" onclick="navigator.clipboard.writeText('${permUrl}');showToast('📋 คัดลอกลิงก์ถาวรแล้ว')">📋 Copy ลิงก์</button>
+              <button class="btn btn-danger" onclick="removeSavedProject('${item.id}')">🗑️</button>
+            </div>
+          `;
+          container.appendChild(card);
+        });
+      }
+      document.getElementById('savedModal').classList.add('open');
+    }
+
+    async function loadSavedIntoEditor(id) {
+      const saved = await dbGetProject(id);
+      if (!saved) return;
+      currentProjectId = saved.id;
+      currentProjectName = saved.name;
+      projectFiles = saved.files;
+      isPermanentSaved = true;
+      closeModal('savedModal');
+      onProjectLoaded();
+      showToast(`📂 โหลด "${saved.name}" เรียบร้อย`);
+    }
+
+    async function removeSavedProject(id) {
+      await dbDeleteProject(id);
+      await refreshSavedCount();
+      openSavedModal();
+      showToast('🗑️ ลบโปรเจกต์แล้ว');
+    }
+
+    function openEmailModal() {
+      const savedEmail = localStorage.getItem('zip_sandbox_email') || '';
+      document.getElementById('userEmailInput').value = savedEmail;
+      document.getElementById('emailModal').classList.add('open');
+    }
+
+    function saveUserEmail() {
+      const email = document.getElementById('userEmailInput').value.trim();
+      if (!email || !email.includes('@')) return showToast('❌ กรุณากรอกอีเมลให้ถูกต้อง');
+      localStorage.setItem('zip_sandbox_email', email);
+      document.getElementById('emailBtnLabel').textContent = email;
+      showToast(`✅ ผูกอีเมล ${email} เรียบร้อยแล้ว`);
+    }
+
+    async function sendBackupToEmail() {
+      const email = document.getElementById('userEmailInput').value.trim() || localStorage.getItem('zip_sandbox_email');
+      if (!email) return showToast('❌ กรุณากรอกอีเมลก่อนส่งข้อมูล');
+      const list = await dbGetAllProjects();
+      const summary = list.map(p => `- ${p.name}: ${getBasePageUrl()}#project=${p.id}`).join('\n');
+      const subject = encodeURIComponent(`สำรองข้อมูลโปรเจกต์ ZIP Sandbox (${list.length} รายการ)`);
+      const body = encodeURIComponent(`อีเมลที่ผูกไว้: ${email}\n\nรายการลิงก์ถาวรของคุณ:\n${summary || 'ยังไม่มีโปรเจกต์'}`);
+      window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
+    }
+
+    async function exportBackupJson() {
+      const list = await dbGetAllProjects();
+      const payload = {
+        email: localStorage.getItem('zip_sandbox_email') || '',
+        exportedAt: new Date().toISOString(),
+        projects: list
+      };
+      const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `zip-sandbox-backup-${Date.now()}.json`;
+      a.click();
+      showToast('⬇️ ดาวน์โหลดไฟล์สำรองข้อมูลแล้ว');
+    }
+
+    document.getElementById('backupImportInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (data.email) {
+          localStorage.setItem('zip_sandbox_email', data.email);
+          document.getElementById('emailBtnLabel').textContent = data.email;
+        }
+        if (Array.isArray(data.projects)) {
+          for (const p of data.projects) await dbSaveProject(p);
+        }
+        await refreshSavedCount();
+        closeModal('emailModal');
+        showToast('✅ กู้คืนโปรเจกต์ทั้งหมดสำเร็จ!');
+      } catch (err) {
+        showToast('❌ ไฟล์สำรองไม่ถูกต้อง');
+      }
+    });
+
+    function switchTab(paneId, btnEl) {
+      document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(paneId).classList.add('active');
+      btnEl.classList.add('active');
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 3200);
+    }
+
+    // เริ่มต้นทำงานเมื่อโหลดหน้าเว็บ
+    (async function init() {
+      const savedEmail = localStorage.getItem('zip_sandbox_email');
+      if (savedEmail) document.getElementById('emailBtnLabel').textContent = savedEmail;
+      await refreshSavedCount();
+      await checkUrlHashOnStartup();
+    })();
+  </script>
+</body>
+</html>
