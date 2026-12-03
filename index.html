@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZIP Web Runner Pro - Sandbox & Cloud Share</title>
+<style>
+  :root {
+    --bg: #090d16;
+    --panel: #111827;
+    --panel2: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #6366f1;
+    --accent-hover: #4f46e5;
+    --green: #10b981;
+    --red: #ef4444;
+    --amber: #f59e0b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  button { cursor: pointer; border: none; border-radius: 8px; font-weight: 600; transition: 0.15s; font-size: 13px; }
+  button:active { transform: scale(0.97); }
+  
+  /* Header */
+  header {
+    background: var(--panel); border-bottom: 1px solid var(--border);
+    padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
+  .logo { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, #6366f1, #a855f7); display: flex; align-items: center; justify-content: center; color: #fff; }
+  .badge { font-size: 10px; background: rgba(99,102,241,0.2); color: #a5b4fc; padding: 2px 6px; border-radius: 99px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .btn-primary { background: var(--accent); color: #fff; padding: 7px 12px; }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-sec { background: var(--panel2); color: var(--text); border: 1px solid var(--border); padding: 7px 10px; }
+  .btn-sec:hover { background: #293548; }
+  .btn-green { background: rgba(16,185,129,0.18); color: #34d399; border: 1px solid rgba(16,185,129,0.4); padding: 7px 10px; }
+  .btn-amber { background: rgba(245,158,11,0.18); color: #fbbf24; border: 1px solid rgba(245,158,11,0.4); padding: 7px 10px; }
+  .btn-red { background: rgba(239,68,68,0.18); color: #f87171; border: 1px solid rgba(239,68,68,0.4); padding: 7px 10px; }
+
+  /* Link Bar */
+  .link-bar {
+    background: #0f172a; border-bottom: 1px solid var(--border); padding: 8px 14px;
+    display: none; flex-wrap: wrap; gap: 8px; align-items: center;
+  }
+  .link-bar.active { display: flex; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+  .status-dot.temp { background: var(--amber); }
+  .link-input {
+    flex: 1; min-width: 180px; background: var(--bg); border: 1px solid var(--border);
+    color: #38bdf8; padding: 6px 10px; border-radius: 6px; font-size: 12px; outline: none;
+  }
+
+  /* Mobile Tabs */
+  .mobile-tabs {
+    display: flex; background: var(--panel); border-bottom: 1px solid var(--border);
+  }
+  .tab-btn {
+    flex: 1; padding: 10px; background: transparent; color: var(--muted); border-radius: 0; border-bottom: 2px solid transparent;
+  }
+  .tab-btn.active { color: #fff; border-bottom-color: var(--accent); background: rgba(99,102,241,0.08); }
+
+  /* Main Workspace */
+  .workspace { flex: 1; display: flex; overflow: hidden; position: relative; }
+  .pane { display: flex; flex-direction: column; overflow: hidden; }
+  .pane-files { width: 240px; background: var(--panel); border-right: 1px solid var(--border); }
+  .pane-code { width: 42%; background: #0d1117; border-right: 1px solid var(--border); }
+  .pane-preview { flex: 1; background: #fff; }
+
+  .pane-header {
+    background: var(--panel2); padding: 8px 12px; font-size: 12px; color: var(--muted);
+    display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border);
+  }
+  .file-list { flex: 1; overflow-y: auto; padding: 6px; }
+  .file-item {
+    width: 100%; text-align: left; background: transparent; color: var(--text);
+    padding: 8px 10px; border-radius: 6px; font-weight: 400; display: flex; justify-content: space-between; margin-bottom: 2px;
+  }
+  .file-item:hover, .file-item.active { background: rgba(99,102,241,0.2); color: #c7d2fe; }
+
+  /* Code Viewer & Editor */
+  .code-area { flex: 1; overflow: auto; position: relative; }
+  pre { padding: 12px; font-family: monospace; font-size: 12px; line-height: 1.5; white-space: pre-wrap; word-break: break-all; color: #e2e8f0; }
+  textarea.editor {
+    width: 100%; height: 100%; background: #090d16; color: #a5f3fc; border: none; padding: 12px;
+    font-family: monospace; font-size: 13px; line-height: 1.5; resize: none; outline: none; display: none;
+  }
+  iframe { width: 100%; height: 100%; border: none; background: #fff; }
+
+  /* Empty Overlay */
+  .empty-state {
+    position: absolute; inset: 0; background: var(--bg); z-index: 20;
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .drop-box {
+    border: 2px dashed var(--border); border-radius: 16px; padding: 32px 24px;
+    text-align: center; max-width: 420px; width: 100%; background: var(--panel);
+  }
+  .drop-box h2 { font-size: 18px; margin: 12px 0 8px; }
+  .drop-box p { font-size: 13px; color: var(--muted); margin-bottom: 20px; line-height: 1.5; }
+
+  /* Modal */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 50;
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    width: 100%; max-width: 460px; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .modal-head { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+  .modal-body { padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; font-size: 13px; }
+  .input-field { width: 100%; background: var(--bg); border: 1px solid var(--border); color: #fff; padding: 9px 12px; border-radius: 8px; font-size: 13px; }
+  .saved-card { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+
+  /* Fullscreen Runner Mode */
+  #runnerView { position: fixed; inset: 0; background: #fff; z-index: 100; display: none; flex-direction: column; }
+  #runnerFrame { flex: 1; width: 100%; height: 100%; border: none; }
+  .floating-tools {
+    position: fixed; bottom: 14px; right: 14px; z-index: 101;
+    background: rgba(15,23,42,0.88); backdrop-filter: blur(6px); border: 1px solid var(--border);
+    padding: 6px 10px; border-radius: 99px; display: flex; gap: 6px; align-items: center;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: #1e293b; color: #fff; border: 1px solid var(--accent);
+    padding: 10px 18px; border-radius: 99px; font-size: 13px; z-index: 200; display: none;
+  }
+
+  /* Responsive Mobile */
+  @media (max-width: 768px) {
+    .pane-files, .pane-code, .pane-preview { width: 100%; display: none; }
+    .pane.mobile-show { display: flex; }
+  }
+  @media (min-width: 769px) {
+    .mobile-tabs { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<input type="file" id="filePicker" style="display:none" />
+<input type="file" id="jsonImportPicker" accept=".json" style="display:none" />
+
+<!-- Main IDE Header -->
+<header>
+  <div class="brand">
+    <div class="logo">Z</div>
+    <span>ZIP Runner <span class="badge">PRO 100%</span></span>
+  </div>
+  <div class="actions">
+    <button class="btn-primary" onclick="triggerFilePick()">+ เลือกไฟล์ ZIP / HTML</button>
+    <button class="btn-sec" onclick="openSavedModal()">📁 บันทึกไว้ (<span id="savedCount">0</span>)</button>
+    <button class="btn-sec" onclick="openCloudModal()">☁️ Cloud แชร์ข้ามเครื่อง</button>
+    <button class="btn-sec" onclick="openEmailModal()">📧 ผูกอีเมล</button>
+  </div>
+</header>
+
+<!-- Link & Save Bar -->
+<div class="link-bar" id="linkBar">
+  <span class="status-dot temp" id="statusDot"></span>
+  <span id="linkModeLabel" style="font-size:12px; color:#fbbf24; font-weight:600;">ลิงก์ชั่วคราว:</span>
+  <input type="text" class="link-input" id="shareUrlBox" readonly />
+  <button class="btn-sec" onclick="copyShareUrl()">📋 คัดลอกลิงก์</button>
+  <button class="btn-sec" onclick="openMiniPopup()">🪟 เปิดหน้าต่างย่อ</button>
+  <button class="btn-green" onclick="saveCurrentProject()">💾 บันทึกเปิดได้ตลอด</button>
+</div>
+
+<!-- Mobile Navigation Tabs -->
+<div class="mobile-tabs">
+  <button class="tab-btn active" id="tabPreview" onclick="switchMobileTab('preview')">🌐 หน้าเว็บที่รัน</button>
+  <button class="tab-btn" id="tabCode" onclick="switchMobileTab('code')">💻 โค้ด & แก้ไข</button>
+  <button class="tab-btn" id="tabFiles" onclick="switchMobileTab('files')">📁 ไฟล์ทั้งหมด (<span id="fileCountMobile">0</span>)</button>
+</div>
+
+<!-- Workspace -->
+<div class="workspace" id="dropZone">
+  <div class="empty-state" id="emptyState">
+    <div class="drop-box">
+      <div style="font-size:40px;">🚀</div>
+      <h2>เลือกไฟล์ ZIP หรือ HTML เพื่อทดสอบ</h2>
+      <p>สแกนไฟล์ทั้งหมด ไฮไลต์โค้ด แก้ไขโค้ดสดแล้วรันใหม่ทันที พร้อมสร้างลิงก์เปิดซ้ำได้ตลอดเวลาและแชร์ให้คนอื่นเปิดข้ามเครื่องได้</p>
+      <button class="btn-primary" style="padding:11px 20px; font-size:14px;" onclick="triggerFilePick()">📂 เลือกไฟล์จากเครื่อง</button>
+    </div>
+  </div>
+
+  <!-- File List Pane -->
+  <div class="pane pane-files" id="paneFiles">
+    <div class="pane-header">
+      <span>โครงสร้างไฟล์</span>
+      <button class="btn-sec" style="padding:3px 8px; font-size:11px;" onclick="createNewFile()">+ ไฟล์ใหม่</button>
+    </div>
+    <div class="file-list" id="fileList"></div>
+  </div>
+
+  <!-- Code & Live Editor Pane -->
+  <div class="pane pane-code" id="paneCode">
+    <div class="pane-header">
+      <span id="activeFileName">ยังไม่ได้เลือกไฟล์</span>
+      <div style="display:flex; gap:6px;">
+        <button class="btn-amber" id="btnToggleEdit" style="padding:4px 9px; font-size:11px;" onclick="toggleEditor()">✏️ แก้ไขโค้ด</button>
+        <button class="btn-green" id="btnRunEdited" style="padding:4px 9px; font-size:11px; display:none;" onclick="applyCodeEdit()">▶ บันทึก & รันใหม่</button>
+      </div>
+    </div>
+    <div class="code-area">
+      <pre id="codeDisplay">เลือกไฟล์เพื่อดูโค้ด...</pre>
+      <textarea class="editor" id="codeEditor" spellcheck="false"></textarea>
+    </div>
+  </div>
+
+  <!-- Live Preview Pane -->
+  <div class="pane pane-preview mobile-show" id="panePreview">
+    <div class="pane-header">
+      <span>Live Preview (100% Full Sandbox)</span>
+      <button class="btn-sec" style="padding:3px 8px; font-size:11px;" onclick="renderPreview()">↻ รีเฟรช</button>
+    </div>
+    <iframe id="previewIframe" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"></iframe>
+  </div>
+</div>
+
+<!-- Fullscreen Runner View (For Shared Links) -->
+<div id="runnerView">
+  <iframe id="runnerFrame" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"></iframe>
+  <div class="floating-tools">
+    <span style="font-size:11px; color:#94a3b8;">⚡ ZIP Runner Live</span>
+    <button class="btn-primary" style="padding:4px 10px; font-size:11px;" onclick="exitRunnerToEditor()">✏️ แก้ไขโค้ด</button>
+  </div>
+</div>
+
+<!-- Modal: Saved Projects -->
+<div class="modal-bg" id="savedModal">
+  <div class="modal">
+    <div class="modal-head">
+      <span>📁 โปรเจกต์ที่บันทึกไว้ (เปิดได้ตลอด)</span>
+      <button class="btn-sec" onclick="closeModal('savedModal')">✕</button>
+    </div>
+    <div class="modal-body" id="savedListContainer"></div>
+  </div>
+</div>
+
+<!-- Modal: Cloud Share (GitHub Gist) -->
+<div class="modal-bg" id="cloudModal">
+  <div class="modal">
+    <div class="modal-head">
+      <span>☁️ ตั้งค่าแชร์ลิงก์ข้ามเครื่อง (คนอื่นเปิดได้)</span>
+      <button class="btn-sec" onclick="closeModal('cloudModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--muted); line-height:1.5;">ใส่ <b>GitHub Personal Access Token</b> (สิทธิ์ <code>gist</code>) เพื่อให้ระบบสร้างลิงก์ออนไลน์ที่คนอื่นเปิดดูได้ตลอด 24 ชม. จนกว่าคุณจะกดลบโปรเจกต์ออก</p>
+      <input type="password" class="input-field" id="ghTokenInput" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" />
+      <div style="display:flex; gap:8px;">
+        <button class="btn-primary" style="flex:1;" onclick="saveGhToken()">บันทึก Token</button>
+        <button class="btn-red" onclick="clearGhToken()">ลบ Token</button>
+      </div>
+      <div id="cloudStatusText" style="font-size:12px; color:#34d399;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Email & Backup -->
+<div class="modal-bg" id="emailModal">
+  <div class="modal">
+    <div class="modal-head">
+      <span>📧 ผูกอีเมล & สำรองข้อมูล</span>
+      <button class="btn-sec" onclick="closeModal('emailModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--muted);">ลงทะเบียนอีเมลเพื่อผูกข้อมูลโปรเจกต์และส่งไฟล์สำรองเก็บเข้าอีเมล</p>
+      <input type="email" class="input-field" id="userEmailInput" placeholder="yourname@gmail.com" />
+      <button class="btn-primary" onclick="saveUserEmail()">💾 บันทึกอีเมล</button>
+      <hr style="border-color:var(--border);">
+      <button class="btn-green" onclick="sendBackupToEmail()">📨 ส่งสรุปโปรเจกต์เข้าอีเมล</button>
+      <div style="display:flex; gap:8px;">
+        <button class="btn-sec" style="flex:1;" onclick="exportAllJson()">⬇️ โหลดไฟล์สำรอง (.json)</button>
+        <button class="btn-sec" style="flex:1;" onclick="document.getElementById('jsonImportPicker').click()">⬆️ กู้คืนไฟล์ (.json)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // State
+  let projectFiles = {}; // { path: { content: string, isBinary: boolean, mime: string, dataUrl: string } }
+  let currentProjectName = 'untitled-web';
+  let currentProjectId = null;
+  let currentGistId = null;
+  let selectedFilePath = null;
+  let isEditing = false;
+  let tempBlobUrl = null;
+  const sessionId = 'sess-' + Math.random().toString(36).slice(2, 9);
+  const bc = new BroadcastChannel('zip_runner_pro');
+
+  // Heartbeat for temporary links
+  setInterval(() => {
+    if (!currentProjectId && !currentGistId && Object.keys(projectFiles).length > 0) {
+      bc.postMessage({ type: 'PING', sessionId });
+    }
+  }, 1000);
+  window.addEventListener('beforeunload', () => {
+    bc.postMessage({ type: 'CLOSE', sessionId });
+  });
+
+  // IndexedDB Setup
+  const DB_NAME = 'ZipRunnerProDB';
+  const STORE_NAME = 'projects';
+  function openDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function dbSaveProject(proj) {
+    try {
+      const db = await openDB();
+      return new Promise((res, rej) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(proj);
+        tx.oncomplete = () => res(true);
+        tx.onerror = () => rej(tx.error);
+      });
+    } catch (e) {
+      localStorage.setItem('fallback_proj_' + proj.id, JSON.stringify(proj));
+    }
+  }
+
+  async function dbGetAllProjects() {
+    let list = [];
+    try {
+      const db = await openDB();
+      list = await new Promise((res) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).getAll();
+        req.onsuccess = () => res(req.result || []);
+        req.onerror = () => res([]);
+      });
+    } catch (e) {}
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('fallback_proj_')) {
+        try {
+          const item = JSON.parse(localStorage.getItem(k));
+          if (!list.find(x => x.id === item.id)) list.push(item);
+        } catch (e) {}
+      }
+    }
+    return list.sort((a, b) => b.updatedAt - a.updatedAt);
+  }
+
+  async function dbGetProject(id) {
+    const all = await dbGetAllProjects();
+    return all.find(p => p.id === id) || null;
+  }
+
+  async function dbDeleteProject(id) {
+    try {
+      const db = await openDB();
+      await new Promise((res) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = () => res();
+      });
+    } catch (e) {}
+    localStorage.removeItem('fallback_proj_' + id);
+  }
+
+  // UI Helpers
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = 'none'; }, 3000);
+  }
+
+  function switchMobileTab(tab) {
+    ['Preview', 'Code', 'Files'].forEach(name => {
+      document.getElementById('tab' + name).classList.remove('active');
+      document.getElementById('pane' + name).classList.remove('mobile-show');
+    });
+    const cap = tab.charAt(0).toUpperCase() + tab.slice(1);
+    document.getElementById('tab' + cap).classList.add('active');
+    document.getElementById('pane' + cap).classList.add('mobile-show');
+  }
+
+  function triggerFilePick() {
+    const inp = document.getElementById('filePicker');
+    inp.value = '';
+    inp.click();
+  }
+
+  // File Parsing (Native ZIP Decompression without external libraries)
+  document.getElementById('filePicker').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    currentProjectName = file.name.replace(/\.(zip|html|htm)$/i, '');
+    currentProjectId = null;
+    currentGistId = null;
+
+    if (file.name.toLowerCase().endsWith('.zip')) {
+      showToast('⏳ กำลังแตกไฟล์ ZIP...');
+      try {
+        const buf = await file.arrayBuffer();
+        projectFiles = await extractZipNative(buf);
+        if (Object.keys(projectFiles).length === 0) {
+          return showToast('❌ ไม่พบไฟล์ใน ZIP');
+        }
+        onProjectLoaded();
+        showToast('✅ โหลดไฟล์ ZIP สำเร็จ!');
+      } catch (err) {
+        showToast('❌ อ่านไฟล์ ZIP ไม่สำเร็จ: ' + err.message);
+      }
+    } else {
+      const text = await file.text();
+      projectFiles = {
+        'index.html': { content: text, isBinary: false, mime: 'text/html' }
+      };
+      onProjectLoaded();
+      showToast('✅ โหลดไฟล์ HTML สำเร็จ!');
+    }
+  });
+
+  async function extractZipNative(arrayBuffer) {
+    const view = new DataView(arrayBuffer);
+    const bytes = new Uint8Array(arrayBuffer);
+    const files = {};
+    let eocdOffset = -1;
+    for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+      if (view.getUint32(i, true) === 0x06054b50) { eocdOffset = i; break; }
+    }
+    if (eocdOffset === -1) throw new Error('Invalid ZIP file');
+
+    const cdEntries = view.getUint16(eocdOffset + 10, true);
+    let cdOffset = view.getUint32(eocdOffset + 16, true);
+    const decoder = new TextDecoder('utf-8');
+
+    const rawEntries = [];
+    for (let i = 0; i < cdEntries; i++) {
+      if (view.getUint32(cdOffset, true) !== 0x02014b50) break;
+      const method = view.getUint16(cdOffset + 10, true);
+      const compSize = view.getUint32(cdOffset + 20, true);
+      const nameLen = view.getUint16(cdOffset + 28, true);
+      const extraLen = view.getUint16(cdOffset + 30, true);
+      const commentLen = view.getUint16(cdOffset + 32, true);
+      const localHeaderOffset = view.getUint32(cdOffset + 42, true);
+      const name = decoder.decode(bytes.subarray(cdOffset + 46, cdOffset + 46 + nameLen));
+      cdOffset += 46 + nameLen + extraLen + commentLen;
+
+      if (name.endsWith('/') || name.startsWith('__MACOSX') || name.includes('/.')) continue;
+
+      const lNameLen = view.getUint16(localHeaderOffset + 26, true);
+      const lExtraLen = view.getUint16(localHeaderOffset + 28, true);
+      const dataStart = localHeaderOffset + 30 + lNameLen + lExtraLen;
+      const compData = bytes.subarray(dataStart, dataStart + compSize);
+
+      let rawBytes;
+      if (method === 0) {
+        rawBytes = compData;
+      } else if (method === 8) {
+        const ds = new DecompressionStream('deflate-raw');
+        const writer = ds.writable.getWriter();
+        writer.write(compData);
+        writer.close();
+        const outBuf = await new Response(ds.readable).arrayBuffer();
+        rawBytes = new Uint8Array(outBuf);
+      } else {
+        continue;
+      }
+      rawEntries.push({ name, rawBytes });
+    }
+
+    // Strip common root folder if wrapped
+    const firstSlash = rawEntries[0]?.name.indexOf('/');
+    const prefix = (firstSlash > 0 && rawEntries.every(e => e.name.startsWith(rawEntries[0].name.slice(0, firstSlash + 1))))
+      ? rawEntries[0].name.slice(0, firstSlash + 1) : '';
+
+    for (const entry of rawEntries) {
+      const cleanName = entry.name.slice(prefix.length);
+      if (!cleanName) continue;
+      const mime = getMime(cleanName);
+      const isText = /^(text\/|application\/(javascript|json|xml))/.test(mime) || /\.(html?|css|js|json|svg|txt|md)$/i.test(cleanName);
+      if (isText) {
+        files[cleanName] = { content: decoder.decode(entry.rawBytes), isBinary: false, mime };
+      } else {
+        const blob = new Blob([entry.rawBytes], { type: mime });
+        const dataUrl = await blobToDataUrl(blob);
+        files[cleanName] = { content: '', isBinary: true, mime, dataUrl };
+      }
+    }
+    return files;
+  }
+
+  function blobToDataUrl(blob) {
+    return new Promise((res) => {
+      const r = new FileReader();
+      r.onload = () => res(r.result);
+      r.readAsDataURL(blob);
+    });
+  }
+
+  function getMime(name) {
+    const ext = name.split('.').pop().toLowerCase();
+    const map = {
+      html: 'text/html', htm: 'text/html', css: 'text/css', js: 'application/javascript',
+      json: 'application/json', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg',
+      jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', mp3: 'audio/mpeg', mp4: 'video/mp4'
+    };
+    return map[ext] || 'text/plain';
+  }
+
+  // Workspace Rendering
+  function onProjectLoaded() {
+    document.getElementById('emptyState').style.display = 'none';
+    document.getElementById('linkBar').classList.add('active');
+    renderFileList();
+    const keys = Object.keys(projectFiles);
+    const mainFile = keys.find(k => k.toLowerCase() === 'index.html') || keys.find(k => /\.html?$/i.test(k)) || keys[0];
+    if (mainFile) selectFile(mainFile);
+    renderPreview();
+    updateSavedCount();
+  }
+
+  function renderFileList() {
+    const listEl = document.getElementById('fileList');
+    listEl.innerHTML = '';
+    const keys = Object.keys(projectFiles);
+    document.getElementById('fileCountMobile').textContent = keys.length;
+    keys.forEach(path => {
+      const btn = document.createElement('button');
+      btn.className = 'file-item' + (path === selectedFilePath ? ' active' : '');
+      btn.innerHTML = `<span>📄 ${path}</span>`;
+      btn.onclick = () => {
+        selectFile(path);
+        switchMobileTab('code');
+      };
+      listEl.appendChild(btn);
+    });
+  }
+
+  function selectFile(path) {
+    selectedFilePath = path;
+    isEditing = false;
+    document.getElementById('activeFileName').textContent = path;
+    document.getElementById('codeEditor').style.display = 'none';
+    document.getElementById('codeDisplay').style.display = 'block';
+    document.getElementById('btnToggleEdit').style.display = 'inline-block';
+    document.getElementById('btnRunEdited').style.display = 'none';
+
+    const f = projectFiles[path];
+    if (!f) return;
+    if (f.isBinary) {
+      document.getElementById('codeDisplay').textContent = `[ไฟล์ไบนารี: ${f.mime}]`;
+      document.getElementById('btnToggleEdit').style.display = 'none';
+    } else {
+      document.getElementById('codeDisplay').textContent = f.content;
+    }
+    renderFileList();
+  }
+
+  function toggleEditor() {
+    if (!selectedFilePath || projectFiles[selectedFilePath]?.isBinary) return;
+    isEditing = true;
+    document.getElementById('codeDisplay').style.display = 'none';
+    const ed = document.getElementById('codeEditor');
+    ed.value = projectFiles[selectedFilePath].content;
+    ed.style.display = 'block';
+    ed.focus();
+    document.getElementById('btnToggleEdit').style.display = 'none';
+    document.getElementById('btnRunEdited').style.display = 'inline-block';
+  }
+
+  async function applyCodeEdit() {
+    if (!selectedFilePath) return;
+    const newCode = document.getElementById('codeEditor').value;
+    projectFiles[selectedFilePath].content = newCode;
+    selectFile(selectedFilePath);
+    renderPreview();
+    if (currentProjectId) {
+      await saveCurrentProject(true);
+    }
+    showToast('✅ อัปเดตโค้ดและรันใหม่เรียบร้อย!');
+  }
+
+  function createNewFile() {
+    const name = prompt('ตั้งชื่อไฟล์ใหม่ (เช่น style.css หรือ app.js):');
+    if (!name || !name.trim()) return;
+    const clean = name.trim();
+    projectFiles[clean] = { content: '', isBinary: false, mime: getMime(clean) };
+    selectFile(clean);
+    toggleEditor();
+  }
+
+  // Bundle All Files into Self-Contained HTML
+  function buildBundledHtml(injectWatchdog = false) {
+    const keys = Object.keys(projectFiles);
+    const entryKey = keys.find(k => k.toLowerCase() === 'index.html') || keys.find(k => /\.html?$/i.test(k));
+    if (!entryKey) {
+      return '<html><body style="font-family:sans-serif;padding:20px;"><h3>ไม่พบไฟล์ index.html ในโปรเจกต์</h3></body></html>';
+    }
+
+    let html = projectFiles[entryKey].content;
+
+    // Replace relative CSS links with inline <style>
+    html = html.replace(/<link[^>]+href=["']([^"']+)["'][^>]*>/gi, (match, href) => {
+      if (!/stylesheet/i.test(match)) return match;
+      const target = resolvePath(entryKey, href);
+      if (projectFiles[target] && !projectFiles[target].isBinary) {
+        return `<style>
+${projectFiles[target].content}
+</style>`;
+      }
+      return match;
+    });
+
+    // Replace relative JS scripts with inline <script>
+    html = html.replace(/<script[^>]+src=["']([^"']+)["'][^>]*><\/script>/gi, (match, src) => {
+      const target = resolvePath(entryKey, src);
+      if (projectFiles[target] && !projectFiles[target].isBinary) {
+        return `<script>
+${projectFiles[target].content}
+<\/script>`;
+      }
+      return match;
+    });
+
+    // Replace relative image/media src with Data URLs
+    html = html.replace(/(src|href)=["']([^"']+)["']/gi, (match, attr, val) => {
+      if (/^(https?:|data:|blob:|#|mailto:|tel:)/i.test(val)) return match;
+      const target = resolvePath(entryKey, val);
+      const fileObj = projectFiles[target];
+      if (fileObj) {
+        if (fileObj.isBinary && fileObj.dataUrl) {
+          return `${attr}="${fileObj.dataUrl}"`;
+        } else if (!fileObj.isBinary) {
+          const b64 = btoa(unescape(encodeURIComponent(fileObj.content)));
+          return `${attr}="data:${fileObj.mime};base64,${b64}"`;
+        }
+      }
+      return match;
+    });
+
+    if (injectWatchdog) {
+      const watchdog = `<script>
+        (function(){
+          const ch = new BroadcastChannel('zip_runner_pro');
+          let last = Date.now();
+          ch.onmessage = (e) => {
+            if (e.data.sessionId !== '${sessionId}') return;
+            if (e.data.type === 'PING') last = Date.now();
+            if (e.data.type === 'CLOSE') kill();
+          };
+          setInterval(() => { if (Date.now() - last > 3000) kill(); }, 1500);
+          function kill() {
+            window.close();
+            document.body.innerHTML = '<div style="display:flex;height:100vh;align-items:center;justify-content:center;background:#090d16;color:#f87171;font-family:sans-serif;text-align:center;"><div><h2>⛔ ลิงก์ชั่วคราวถูกปิดแล้ว</h2><p style="color:#94a3b8;">หน้าเว็บหลักถูกปิดลง กดปุ่ม "บันทึกเปิดได้ตลอด" ในหน้าหลักหากต้องการให้ลิงก์เปิดได้เรื่อยๆ</p></div></div>';
+          }
+        })();
+      <\/script>`;
+      html += watchdog;
+    }
+    return html;
+  }
+
+  function resolvePath(baseFile, relPath) {
+    const cleanRel = relPath.split('?')[0].split('#')[0].replace(/^\.\//, '');
+    if (projectFiles[cleanRel]) return cleanRel;
+    const baseParts = baseFile.split('/');
+    baseParts.pop();
+    for (const part of cleanRel.split('/')) {
+      if (part === '..') baseParts.pop();
+      else if (part !== '.') baseParts.push(part);
+    }
+    const joined = baseParts.join('/');
+    return projectFiles[joined] ? joined : cleanRel;
+  }
+
+  function renderPreview() {
+    const bundled = buildBundledHtml(false);
+    const iframe = document.getElementById('previewIframe');
+    iframe.srcdoc = bundled;
+
+    if (tempBlobUrl) URL.revokeObjectURL(tempBlobUrl);
+    const blob = new Blob([buildBundledHtml(true)], { type: 'text/html;charset=utf-8' });
+    tempBlobUrl = URL.createObjectURL(blob);
+
+    updateLinkBar();
+  }
+
+  function getBaseUrl() {
+    return window.location.href.split('#')[0].split('?')[0];
+  }
+
+  function updateLinkBar() {
+    const urlBox = document.getElementById('shareUrlBox');
+    const dot = document.getElementById('statusDot');
+    const label = document.getElementById('linkModeLabel');
+
+    if (currentGistId) {
+      dot.className = 'status-dot';
+      label.style.color = '#34d399';
+      label.textContent = '🌐 ลิงก์ออนไลน์ (คนอื่นเปิดได้):';
+      urlBox.value = `${getBaseUrl()}#cloud=${currentGistId}`;
+    } else if (currentProjectId) {
+      dot.className = 'status-dot';
+      label.style.color = '#34d399';
+      label.textContent = '💾 ลิงก์ถาวรในเครื่อง:';
+      urlBox.value = `${getBaseUrl()}#project=${currentProjectId}`;
+    } else {
+      dot.className = 'status-dot temp';
+      label.style.color = '#fbbf24';
+      label.textContent = '⏳ ลิงก์ชั่วคราว:';
+      urlBox.value = tempBlobUrl || '';
+    }
+  }
+
+  function copyShareUrl() {
+    const val = document.getElementById('shareUrlBox').value;
+    if (!val) return;
+    navigator.clipboard.writeText(val);
+    showToast('📋 คัดลอกลิงก์แล้ว! นำไปเปิดในเบราว์เซอร์ได้เลย');
+  }
+
+  function openMiniPopup() {
+    const val = document.getElementById('shareUrlBox').value;
+    if (!val) return;
+    window.open(val, '_blank', 'width=430,height=760,menubar=no,toolbar=no,location=yes');
+  }
+
+  // Save Project Permanently (Local DB + Optional GitHub Gist Cloud)
+  async function saveCurrentProject(silent = false) {
+    if (Object.keys(projectFiles).length === 0) return;
+    if (!currentProjectId) {
+      currentProjectId = 'proj-' + Date.now();
+    }
+    const token = localStorage.getItem('gh_gist_token');
+    if (token) {
+      try {
+        if (!silent) showToast('☁️ กำลังอัปโหลดขึ้น Cloud...');
+        const payload = {
+          description: 'ZIP Runner Pro: ' + currentProjectName,
+          public: false,
+          files: {
+            'project.json': {
+              content: JSON.stringify({ name: currentProjectName, files: projectFiles })
+            }
+          }
+        };
+        const url = currentGistId ? `https://api.github.com/gists/${currentGistId}` : 'https://api.github.com/gists';
+        const method = currentGistId ? 'PATCH' : 'POST';
+        const res = await fetch(url, {
+          method,
+          headers: {
+            'Authorization': 'token ' + token,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          const data = await res.json();
+          currentGistId = data.id;
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    await dbSaveProject({
+      id: currentProjectId,
+      gistId: currentGistId,
+      name: currentProjectName,
+      files: projectFiles,
+      updatedAt: Date.now()
+    });
+
+    updateLinkBar();
+    updateSavedCount();
+    if (!silent) {
+      showToast(currentGistId ? '✅ บันทึกขึ้น Cloud แล้ว! ส่งลิงก์ให้คนอื่นเปิดได้ทันที' : '✅ บันทึกลงเครื่องแล้ว! เปิดลิงก์ซ้ำได้ตลอดเวลา');
+    }
+  }
+
+  async function updateSavedCount() {
+    const all = await dbGetAllProjects();
+    document.getElementById('savedCount').textContent = all.length;
+  }
+
+  // Modals
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  async function openSavedModal() {
+    const container = document.getElementById('savedListContainer');
+    const all = await dbGetAllProjects();
+    if (all.length === 0) {
+      container.innerHTML = '<p style="color:var(--muted); text-align:center;">ยังไม่มีโปรเจกต์ที่บันทึกไว้</p>';
+    } else {
+      container.innerHTML = all.map(p => {
+        const shareLink = p.gistId ? `${getBaseUrl()}#cloud=${p.gistId}` : `${getBaseUrl()}#project=${p.id}`;
+        return `
+          <div class="saved-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong>📦 ${p.name} ${p.gistId ? '<span class="badge">Cloud</span>' : ''}</strong>
+              <span style="font-size:11px; color:var(--muted);">${new Date(p.updatedAt).toLocaleDateString('th-TH')}</span>
+            </div>
+            <input type="text" class="link-input" value="${shareLink}" readonly />
+            <div style="display:flex; gap:6px;">
+              <button class="btn-primary" style="flex:1;" onclick="loadSavedProject('${p.id}')">เปิดแก้ไข / รัน</button>
+              <button class="btn-sec" onclick="navigator.clipboard.writeText('${shareLink}'); showToast('คัดลอกลิงก์แล้ว!')">คัดลอกลิงก์</button>
+              <button class="btn-red" onclick="deleteSavedProject('${p.id}', '${p.gistId || ''}')">ลบ</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    document.getElementById('savedModal').classList.add('open');
+  }
+
+  async function loadSavedProject(id) {
+    const p = await dbGetProject(id);
+    if (!p) return;
+    projectFiles = p.files;
+    currentProjectName = p.name;
+    currentProjectId = p.id;
+    currentGistId = p.gistId || null;
+    closeModal('savedModal');
+    onProjectLoaded();
+    showToast('✅ โหลดโปรเจกต์: ' + p.name);
+  }
+
+  async function deleteSavedProject(id, gistId) {
+    if (!confirm('ลบโปรเจกต์นี้? ลิงก์ที่เคยแชร์ไว้จะถูกปิดใช้งานทันที')) return;
+    const token = localStorage.getItem('gh_gist_token');
+    if (gistId && token) {
+      try {
+        await fetch(`https://api.github.com/gists/${gistId}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': 'token ' + token }
+        });
+      } catch (e) {}
+    }
+    await dbDeleteProject(id);
+    if (currentProjectId === id) {
+      currentProjectId = null;
+      currentGistId = null;
+      updateLinkBar();
+    }
+    updateSavedCount();
+    openSavedModal();
+    showToast('🗑️ ลบโปรเจกต์และปิดลิงก์เรียบร้อย');
+  }
+
+  // Cloud Token Settings
+  function openCloudModal() {
+    const tok = localStorage.getItem('gh_gist_token') || '';
+    document.getElementById('ghTokenInput').value = tok;
+    document.getElementById('cloudStatusText').textContent = tok ? '🟢 เชื่อมต่อ Cloud พร้อมแชร์ข้ามเครื่องแล้ว' : '⚪ ยังไม่ได้ตั้งค่า Token (บันทึกได้เฉพาะในเครื่องนี้)';
+    document.getElementById('cloudModal').classList.add('open');
+  }
+
+  function saveGhToken() {
+    const val = document.getElementById('ghTokenInput').value.trim();
+    if (!val) return showToast('กรุณากรอก Token');
+    localStorage.setItem('gh_gist_token', val);
+    showToast('✅ บันทึก Cloud Token แล้ว!');
+    openCloudModal();
+  }
+
+  function clearGhToken() {
+    localStorage.removeItem('gh_gist_token');
+    document.getElementById('ghTokenInput').value = '';
+    showToast('ลบ Token แล้ว');
+    openCloudModal();
+  }
+
+  // Email & JSON Backup
+  function openEmailModal() {
+    document.getElementById('userEmailInput').value = localStorage.getItem('user_email') || '';
+    document.getElementById('emailModal').classList.add('open');
+  }
+
+  function saveUserEmail() {
+    const email = document.getElementById('userEmailInput').value.trim();
+    if (!email) return;
+    localStorage.setItem('user_email', email);
+    showToast('✅ ผูกอีเมลเรียบร้อย: ' + email);
+  }
+
+  async function sendBackupToEmail() {
+    const email = localStorage.getItem('user_email') || document.getElementById('userEmailInput').value.trim();
+    if (!email) return showToast('กรุณากรอกอีเมลก่อน');
+    const all = await dbGetAllProjects();
+    const links = all.map(p => `- ${p.name}: ${p.gistId ? getBaseUrl() + '#cloud=' + p.gistId : getBaseUrl() + '#project=' + p.id}`).join('%0A');
+    window.location.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent('สำรองข้อมูลโปรเจกต์ ZIP Runner')}&body=รายการโปรเจกต์ที่บันทึกไว้:%0A${links}`;
+  }
+
+  async function exportAllJson() {
+    const all = await dbGetAllProjects();
+    const blob = new Blob([JSON.stringify(all, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'zip-runner-backup.json';
+    a.click();
+  }
+
+  document.getElementById('jsonImportPicker').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      const list = JSON.parse(await f.text());
+      for (const item of list) await dbSaveProject(item);
+      updateSavedCount();
+      showToast('✅ กู้คืนข้อมูลสำเร็จ ' + list.length + ' โปรเจกต์!');
+    } catch (err) {
+      showToast('❌ ไฟล์สำรองไม่ถูกต้อง');
+    }
+  });
+
+  // Boot & Check Shared Link Hash (#project=... or #cloud=...)
+  async function bootFromHash() {
+    updateSavedCount();
+    const hash = window.location.hash;
+    if (hash.startsWith('#project=')) {
+      const id = hash.replace('#project=', '').trim();
+      const proj = await dbGetProject(id);
+      if (proj) {
+        projectFiles = proj.files;
+        currentProjectName = proj.name;
+        currentProjectId = proj.id;
+        currentGistId = proj.gistId || null;
+        launchFullscreenRunner();
+      } else {
+        alert('❌ ไม่พบโปรเจกต์นี้ในเครื่อง (อาจถูกลบไปแล้วหรือเปิดจากคนละเครื่อง)');
+      }
+    } else if (hash.startsWith('#cloud=')) {
+      const gistId = hash.replace('#cloud=', '').trim();
+      try {
+        const res = await fetch(`https://api.github.com/gists/${gistId}`);
+        if (!res.ok) throw new Error('Not found');
+        const data = await res.json();
+        const parsed = JSON.parse(data.files['project.json'].content);
+        projectFiles = parsed.files;
+        currentProjectName = parsed.name;
+        currentGistId = gistId;
+        launchFullscreenRunner();
+      } catch (e) {
+        document.body.innerHTML = '<div style="display:flex;height:100vh;align-items:center;justify-content:center;background:#090d16;color:#f87171;font-family:sans-serif;text-align:center;padding:20px;"><div><h2>⛔ ลิงก์นี้ถูกปิดหรือถูกลบออกแล้ว</h2><p style="color:#94a3b8;margin-top:8px;">เจ้าของโปรเจกต์ได้ลบไฟล์นี้ออกจากระบบแล้ว</p></div></div>';
+      }
+    }
+  }
+
+  function launchFullscreenRunner() {
+    document.getElementById('runnerView').style.display = 'flex';
+    document.getElementById('runnerFrame').srcdoc = buildBundledHtml(false);
+  }
+
+  function exitRunnerToEditor() {
+    document.getElementById('runnerView').style.display = 'none';
+    history.replaceState(null, '', getBaseUrl());
+    onProjectLoaded();
+  }
+
+  window.addEventListener('hashchange', bootFromHash);
+  bootFromHash();
+</script>
+</body>
+</html>
