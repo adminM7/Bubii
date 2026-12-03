@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>ZIP Web Sandbox PRO v9 — Full-System Runtime & Clean Viewer</title>
+<title>ZIP Web Sandbox PRO v10 — Syntax-Clean Full Runtime</title>
 <style>
 :root {
   --bg-dark: #060a13;
@@ -245,7 +245,7 @@ body.shared-mode iframe#previewFrame {
   <div class="brand">
     <div class="logo">Z</div>
     <span>ZIP Sandbox</span>
-    <span class="badge">V9 FULL SYSTEM</span>
+    <span class="badge">V10 CLEAN</span>
   </div>
   <div class="top-actions">
     <button onclick="openModal('savedModal')">📂 ที่บันทึก (<span id="savedCount">0</span>)</button>
@@ -1138,10 +1138,8 @@ function buildBundledHtml(filesMap, targetHtmlKey) {
     'window.addEventListener("DOMContentLoaded",function(){setTimeout(function(){try{window.dispatchEvent(new Event("resize"));window.dispatchEvent(new Event("scroll"));}catch(e){}},120);});' +
   '})();</' + 'script>';
 
-  if (html.includes('</head>')) html = html.replace('</head>', runtimeBridge + '
-</head>');
-  else html = runtimeBridge + '
-' + html;
+  if (html.includes('</head>')) html = html.replace('</head>', runtimeBridge + '\n</head>');
+  else html = runtimeBridge + '\n' + html;
 
   return html;
 }
