@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>ZIP Web Sandbox PRO v8 — Keep-Alive Cloud & Email Sync</title>
+<title>ZIP Web Sandbox PRO v9 — Full-System Runtime & Clean Viewer</title>
 <style>
 :root {
   --bg-dark: #060a13;
@@ -165,20 +165,44 @@ iframe#previewFrame { width: 100%; height: 100%; border: none; background: #ffff
   padding: 16px; max-width: 440px; text-align: center; color: #fecaca; line-height: 1.55;
 }
 
+body.shared-mode {
+  background: #ffffff !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  overflow: hidden !important;
+}
 body.shared-mode header, body.shared-mode .link-bar, body.shared-mode .mobile-tabs,
 body.shared-mode #pane-files, body.shared-mode #pane-code, body.shared-mode .empty-state,
 body.shared-mode .local-warning {
   display: none !important;
 }
-body.shared-mode .workspace { height: 100dvh; width: 100vw; }
-body.shared-mode #pane-preview { display: flex !important; width: 100%; height: 100%; }
-body.shared-mode #pane-preview .pane-header { display: none !important; }
-.floating-edit-btn {
-  position: fixed; bottom: 14px; right: 14px; z-index: 99;
-  background: rgba(15,23,42,0.85); backdrop-filter: blur(6px); border: 1px solid var(--border);
-  color: #cbd5e1; padding: 7px 12px; border-radius: 99px; font-size: 11px; display: none;
+body.shared-mode .workspace {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  background: #ffffff !important;
 }
-body.shared-mode .floating-edit-btn { display: inline-flex; }
+body.shared-mode #pane-preview {
+  display: block !important;
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  background: #ffffff !important;
+}
+body.shared-mode #pane-preview .pane-header { display: none !important; }
+body.shared-mode iframe#previewFrame {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  border: 0 !important;
+  background: #ffffff !important;
+}
+
 
 .loading-screen {
   position: fixed; inset: 0; background: var(--bg-dark); z-index: 80;
@@ -221,7 +245,7 @@ body.shared-mode .floating-edit-btn { display: inline-flex; }
   <div class="brand">
     <div class="logo">Z</div>
     <span>ZIP Sandbox</span>
-    <span class="badge">V8 KEEP-ALIVE</span>
+    <span class="badge">V9 FULL SYSTEM</span>
   </div>
   <div class="top-actions">
     <button onclick="openModal('savedModal')">📂 ที่บันทึก (<span id="savedCount">0</span>)</button>
@@ -308,7 +332,6 @@ body.shared-mode .floating-edit-btn { display: inline-flex; }
   </section>
 </div>
 
-<button class="floating-edit-btn" onclick="exitSharedMode()">🛠️ เปิดโหมดแก้ไข</button>
 
 <div id="accountModal" class="modal-backdrop">
   <div class="modal">
@@ -1001,45 +1024,151 @@ function renameProjectPrompt() {
   showToast('🏷️ อัปเดตชื่อโปรเจกต์เป็น "' + currentProjectName + '" แล้ว');
 }
 
-function buildBundledHtml(filesMap) {
+function normalizeAssetPath(p) {
+  return String(p || '').split('?')[0].split('#')[0].replace(/^(\.\.\/)+/, '').replace(/^\.\//, '').replace(/^\/+/, '').trim();
+}
+
+function resolveFileEntry(filesMap, rawRef) {
+  if (!rawRef) return null;
+  const clean = normalizeAssetPath(rawRef);
+  if (!clean) return null;
+  if (filesMap[clean]) return { key: clean, file: filesMap[clean] };
+  const lower = clean.toLowerCase();
   const keys = Object.keys(filesMap);
-  let htmlKey = null;
-  if (selectedPath && selectedPath.toLowerCase().endsWith('.html') && filesMap[selectedPath]) {
-    htmlKey = selectedPath;
-  } else {
-    htmlKey = keys.find(function(k) { return k.toLowerCase() === 'index.html'; }) || keys.find(function(k) { return k.toLowerCase().endsWith('.html'); });
+  for (let i = 0; i < keys.length; i++) {
+    if (normalizeAssetPath(keys[i]).toLowerCase() === lower) return { key: keys[i], file: filesMap[keys[i]] };
+  }
+  const baseName = lower.split('/').pop();
+  if (baseName) {
+    for (let i = 0; i < keys.length; i++) {
+      if (keys[i].toLowerCase().split('/').pop() === baseName) return { key: keys[i], file: filesMap[keys[i]] };
+    }
+  }
+  return null;
+}
+
+function buildBundledHtml(filesMap, targetHtmlKey) {
+  const keys = Object.keys(filesMap);
+  let htmlKey = targetHtmlKey && filesMap[targetHtmlKey] ? targetHtmlKey : null;
+  if (!htmlKey) {
+    if (selectedPath && selectedPath.toLowerCase().endsWith('.html') && filesMap[selectedPath]) {
+      htmlKey = selectedPath;
+    } else {
+      htmlKey = keys.find(function(k) { return k.toLowerCase() === 'index.html'; })
+             || keys.find(function(k) { return k.toLowerCase().endsWith('/index.html'); })
+             || keys.find(function(k) { return k.toLowerCase().endsWith('.html'); });
+    }
   }
   if (!htmlKey) {
     const cssAll = keys.filter(function(k) { return k.toLowerCase().endsWith('.css'); }).map(function(k) { return filesMap[k].text || ''; }).join('\n');
     const jsAll = keys.filter(function(k) { return k.toLowerCase().endsWith('.js'); }).map(function(k) { return filesMap[k].text || ''; }).join('\n');
     return '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>' + cssAll + '</style></head><body><div id="app"></div><script>' + jsAll + '</' + 'script></body></html>';
   }
+
   let html = filesMap[htmlKey].text || '';
+  const inlinedSet = new Set([htmlKey]);
+
+  // 1) Replace <link rel="stylesheet" href="..."> with inline <style> (supports ./, ../, subfolders, query strings)
+  html = html.replace(/<link\b[^>]*href=["']([^"']+)["'][^>]*>/gi, function(fullTag, href) {
+    if (/^(https?:|data:|blob:|\/\/)/i.test(href)) return fullTag;
+    const found = resolveFileEntry(filesMap, href);
+    if (found && !found.file.isBinary) {
+      inlinedSet.add(found.key);
+      if (found.key.toLowerCase().endsWith('.css') || /stylesheet/i.test(fullTag)) {
+        let cssText = found.file.text || '';
+        cssText = cssText.replace(/url\(\s*["']?([^"')]+)["']?\s*\)/gi, function(m, u) {
+          if (/^(https?:|data:|blob:|#)/i.test(u)) return m;
+          const asset = resolveFileEntry(filesMap, u);
+          if (asset && asset.file.isBinary && asset.file.dataUrl) return 'url("' + asset.file.dataUrl + '")';
+          return m;
+        });
+        return '<style data-src="' + found.key + '">\n' + cssText + '\n</' + 'style>';
+      }
+    }
+    if (found && found.file.isBinary && found.file.dataUrl) {
+      return fullTag.replace(href, found.file.dataUrl);
+    }
+    return fullTag;
+  });
+
+  // 2) Replace <script src="..."></script> with inline <script>
+  html = html.replace(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>\s*<\/script>/gi, function(fullTag, src) {
+    if (/^(https?:|data:|blob:|\/\/)/i.test(src)) return fullTag;
+    const found = resolveFileEntry(filesMap, src);
+    if (found && !found.file.isBinary) {
+      inlinedSet.add(found.key);
+      const safeJs = (found.file.text || '').replace(/<\/script>/gi, '<\\/script>');
+      return '<script data-src="' + found.key + '">\n' + safeJs + '\n</' + 'script>';
+    }
+    return fullTag;
+  });
+
+  // 3) Replace all remaining binary asset paths (images, audio, video, json, fonts) inside HTML & inline CSS
   keys.forEach(function(path) {
     if (path === htmlKey) return;
     const f = filesMap[path];
-    const escapedPath = path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    if (path.toLowerCase().endsWith('.css')) {
-      const linkRegex = new RegExp('<link[^>]+href=["\'](?!\.\/)?' + escapedPath + '["\'][^>]*>', 'gi');
-      if (linkRegex.test(html)) html = html.replace(linkRegex, '<style>\n' + (f.text || '') + '\n</' + 'style>');
-      else if (html.includes('</head>')) html = html.replace('</head>', '<style>\n' + (f.text || '') + '\n</' + 'style>\n</head>');
-    } else if (path.toLowerCase().endsWith('.js')) {
-      const scriptRegex = new RegExp('<script[^>]+src=["\'](?!\.\/)?' + escapedPath + '["\'][^>]*>\s*</' + 'script>', 'gi');
-      if (scriptRegex.test(html)) html = html.replace(scriptRegex, '<script>\n' + (f.text || '') + '\n</' + 'script>');
-      else if (html.includes('</body>')) html = html.replace('</body>', '<script>\n' + (f.text || '') + '\n</' + 'script>\n</body>');
-    } else if (f.isBinary && f.dataUrl) {
-      const assetRegex = new RegExp('(["\'])(?!\.\/)?' + escapedPath + '\\1', 'g');
-      html = html.replace(assetRegex, function(_, q) { return q + f.dataUrl + q; });
+    const cleanP = normalizeAssetPath(path);
+    const baseP = cleanP.split('/').pop();
+    const candidates = Array.from(new Set([path, cleanP, './' + cleanP, baseP].filter(Boolean)));
+    if (f.isBinary && f.dataUrl) {
+      candidates.forEach(function(cand) {
+        const esc = cand.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const attrRegex = new RegExp('(["\'\(])' + esc + '(?:\\?[^"\'\)]*)?(["\'\)])', 'g');
+        html = html.replace(attrRegex, function(_, openQ, closeQ) { return openQ + f.dataUrl + closeQ; });
+      });
+    } else if (!inlinedSet.has(path) && path.toLowerCase().endsWith('.css')) {
+      if (html.includes('</head>')) html = html.replace('</head>', '<style>\n' + (f.text || '') + '\n</' + 'style>\n</head>');
+    } else if (!inlinedSet.has(path) && path.toLowerCase().endsWith('.js')) {
+      const safeJs = (f.text || '').replace(/<\/script>/gi, '<\\/script>');
+      if (html.includes('</body>')) html = html.replace('</body>', '<script>\n' + safeJs + '\n</' + 'script>\n</body>');
     }
   });
+
+  // 4) Inject Virtual Multi-Page & Fetch/JSON Runtime Bridge so internal .html links and local JSON/TXT fetches never fail or turn black
+  const virtualTextFiles = {};
+  keys.forEach(function(k) {
+    if (!filesMap[k].isBinary) virtualTextFiles[normalizeAssetPath(k).toLowerCase()] = filesMap[k].text || '';
+  });
+  const runtimeBridge = '<script>(function(){' +
+    'var __VFILES=' + JSON.stringify(virtualTextFiles).replace(/<\/script>/gi, '<\\/script>') + ';' +
+    'function __norm(u){return String(u||"").split("?")[0].split("#")[0].replace(/^(\.\.\/)+/,"").replace(/^\.\//,"").replace(/^\//,"").toLowerCase();}' +
+    'var __origFetch=window.fetch;' +
+    'if(__origFetch){window.fetch=function(input,init){var url=typeof input==="string"?input:(input&&input.url)||"";if(url&&!/^(https?:|data:|blob:)/i.test(url)){var k=__norm(url);if(Object.prototype.hasOwnProperty.call(__VFILES,k)){return Promise.resolve(new Response(__VFILES[k],{status:200,headers:{"Content-Type":"application/json;charset=utf-8"}}));}}return __origFetch.apply(this,arguments);};}' +
+    'document.addEventListener("click",function(e){var a=e.target&&e.target.closest?e.target.closest("a[href]"):null;if(!a)return;var h=a.getAttribute("href");if(!h||h.startsWith("#")||/^(https?:|mailto:|tel:|javascript:)/i.test(h))return;var k=__norm(h);if(k.endsWith(".html")||k.endsWith(".htm")){e.preventDefault();window.parent.postMessage({type:"SANDBOX_NAVIGATE",href:h},"*");}},true);' +
+    'window.addEventListener("DOMContentLoaded",function(){setTimeout(function(){try{window.dispatchEvent(new Event("resize"));window.dispatchEvent(new Event("scroll"));}catch(e){}},120);});' +
+  '})();</' + 'script>';
+
+  if (html.includes('</head>')) html = html.replace('</head>', runtimeBridge + '
+</head>');
+  else html = runtimeBridge + '
+' + html;
+
   return html;
 }
 
-function runActiveFileNow() {
-  const bundled = buildBundledHtml(currentFiles);
+window.addEventListener('message', function(e) {
+  if (e && e.data && e.data.type === 'SANDBOX_NAVIGATE' && e.data.href) {
+    const found = resolveFileEntry(currentFiles, e.data.href);
+    if (found) {
+      runActiveFileNow(found.key);
+    }
+  }
+});
+
+let _activeFrameBlobUrl = null;
+function runActiveFileNow(overrideHtmlKey) {
+  const bundled = buildBundledHtml(currentFiles, overrideHtmlKey);
   const frame = document.getElementById('previewFrame');
-  frame.removeAttribute('src');
-  frame.srcdoc = bundled;
+  try {
+    if (_activeFrameBlobUrl) { try { URL.revokeObjectURL(_activeFrameBlobUrl); } catch (e) {} }
+    const blob = new Blob([bundled], { type: 'text/html;charset=utf-8' });
+    _activeFrameBlobUrl = URL.createObjectURL(blob);
+    frame.removeAttribute('srcdoc');
+    frame.src = _activeFrameBlobUrl;
+  } catch (err) {
+    frame.removeAttribute('src');
+    frame.srcdoc = bundled;
+  }
 }
 
 function renderPreview() { runActiveFileNow(); }
