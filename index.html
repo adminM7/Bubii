@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>ZIP Web Sandbox PRO v7 — Universal Mobile Link & Full Run</title>
+<title>ZIP Web Sandbox PRO v8 — Keep-Alive Cloud & Email Sync</title>
 <style>
 :root {
   --bg-dark: #060a13;
@@ -221,7 +221,7 @@ body.shared-mode .floating-edit-btn { display: inline-flex; }
   <div class="brand">
     <div class="logo">Z</div>
     <span>ZIP Sandbox</span>
-    <span class="badge">V7 UNIVERSAL</span>
+    <span class="badge">V8 KEEP-ALIVE</span>
   </div>
   <div class="top-actions">
     <button onclick="openModal('savedModal')">📂 ที่บันทึก (<span id="savedCount">0</span>)</button>
@@ -1028,7 +1028,7 @@ function buildBundledHtml(filesMap) {
       if (scriptRegex.test(html)) html = html.replace(scriptRegex, '<script>\n' + (f.text || '') + '\n</' + 'script>');
       else if (html.includes('</body>')) html = html.replace('</body>', '<script>\n' + (f.text || '') + '\n</' + 'script>\n</body>');
     } else if (f.isBinary && f.dataUrl) {
-      const assetRegex = new RegExp('(["\'])(?!\.\/)?' + escapedPath + '\1', 'g');
+      const assetRegex = new RegExp('(["\'])(?!\.\/)?' + escapedPath + '\\1', 'g');
       html = html.replace(assetRegex, function(_, q) { return q + f.dataUrl + q; });
     }
   });
@@ -1077,59 +1077,127 @@ async function fetchWithTimeout(url, options, timeoutMs) {
   }
 }
 
+function getCreatorMeta() {
+  const acc = getUserAccount();
+  return {
+    email: acc && acc.email ? acc.email : 'guest@zipsandbox.live',
+    name: acc && acc.name ? acc.name : 'Creator',
+    syncedAt: new Date().toISOString()
+  };
+}
+
 async function uploadToAutoPublicCloud(name, files) {
-  const payload = JSON.stringify({ n: name, f: files, t: Date.now() });
-  try {
-    const res = await fetchWithTimeout('https://bytebin.lucko.me/post', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: payload
-    }, 8000);
-    if (res.ok) {
-      const data = await res.json();
-      if (data && data.key) return 'bb_' + data.key;
-    }
-  } catch (e) {}
-  try {
-    const res = await fetchWithTimeout('https://jsonblob.com/api/jsonBlob', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: payload
-    }, 8000);
-    if (res.ok) {
-      const loc = res.headers.get('Location') || res.headers.get('x-jsonblob');
-      const blobId = loc && loc.split('/').pop();
-      if (blobId) return 'jb_' + blobId;
-    }
-  } catch (e) {}
-  try {
-    const res = await fetchWithTimeout('https://api.npoint.io/', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: payload
-    }, 8000);
-    if (res.ok) { const data = await res.json(); if (data && data.id) return 'np_' + data.id; }
-  } catch (e) {}
+  const creator = getCreatorMeta();
+  const payloadObj = { n: name, f: files, owner: creator, keepAlive: true, t: Date.now() };
+  const payload = JSON.stringify(payloadObj);
+  const mirrors = [];
+
+  const tasks = [
+    (async function() {
+      try {
+        const res = await fetchWithTimeout('https://jsonblob.com/api/jsonBlob', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: payload
+        }, 9000);
+        if (res.ok) {
+          const loc = res.headers.get('Location') || res.headers.get('x-jsonblob');
+          const blobId = loc && loc.split('/').pop();
+          if (blobId) mirrors.push('jb_' + blobId);
+        }
+      } catch (e) {}
+    })(),
+    (async function() {
+      try {
+        const res = await fetchWithTimeout('https://bytebin.lucko.me/post', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: payload
+        }, 9000);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.key) mirrors.push('bb_' + data.key);
+        }
+      } catch (e) {}
+    })(),
+    (async function() {
+      try {
+        const res = await fetchWithTimeout('https://api.npoint.io/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: payload
+        }, 9000);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.id) mirrors.push('np_' + data.id);
+        }
+      } catch (e) {}
+    })()
+  ];
+
+  await Promise.all(tasks);
+  if (mirrors.length > 0) return 'mm_' + mirrors.join('~');
   return null;
 }
 
+async function fetchSingleMirror(token) {
+  if (token.startsWith('jb_')) {
+    const res = await fetchWithTimeout('https://jsonblob.com/api/jsonBlob/' + token.slice(3), {}, 10000);
+    if (!res.ok) throw new Error('JB_FAIL');
+    return await res.json();
+  }
+  if (token.startsWith('bb_')) {
+    const res = await fetchWithTimeout('https://bytebin.lucko.me/' + token.slice(3), {}, 10000);
+    if (!res.ok) throw new Error('BB_FAIL');
+    return await res.json();
+  }
+  if (token.startsWith('np_')) {
+    const res = await fetchWithTimeout('https://api.npoint.io/' + token.slice(3), {}, 10000);
+    if (!res.ok) throw new Error('NP_FAIL');
+    return await res.json();
+  }
+  throw new Error('INVALID_TOKEN');
+}
+
 async function fetchFromAutoPublicCloud(cloudKey) {
-  if (cloudKey.startsWith('bb_')) {
-    const res = await fetchWithTimeout('https://bytebin.lucko.me/' + cloudKey.slice(3), {}, 10000);
-    if (!res.ok) throw new Error('ไม่พบข้อมูลบน Cloud หรือลิงก์หมดอายุ');
-    return await res.json();
+  const tokens = cloudKey.startsWith('mm_') ? cloudKey.slice(3).split('~') : [cloudKey];
+  for (let i = 0; i < tokens.length; i++) {
+    try {
+      const data = await fetchSingleMirror(tokens[i]);
+      if (data && data.f) return data;
+    } catch (e) {}
   }
-  if (cloudKey.startsWith('jb_')) {
-    const res = await fetchWithTimeout('https://jsonblob.com/api/jsonBlob/' + cloudKey.slice(3), {}, 10000);
-    if (!res.ok) throw new Error('ไม่พบข้อมูลบน Cloud หรือลิงก์หมดอายุ');
-    return await res.json();
-  }
-  if (cloudKey.startsWith('np_')) {
-    const res = await fetchWithTimeout('https://api.npoint.io/' + cloudKey.slice(3), {}, 10000);
-    if (!res.ok) throw new Error('ไม่พบข้อมูลบน Cloud หรือลิงก์หมดอายุ');
-    return await res.json();
-  }
-  throw new Error('รหัสลิงก์ไม่ถูกต้อง');
+  throw new Error('ไม่พบข้อมูลบน Cloud หรือเครือข่ายบล็อกการเชื่อมต่อ');
+}
+
+// Continuous Keep-Alive Engine: keeps shared links active & renews cloud TTL automatically while open
+let _keepAliveTimer = null;
+function startKeepAliveEngine(activeCloudKey) {
+  if (_keepAliveTimer) clearInterval(_keepAliveTimer);
+  const pulse = async function() {
+    try {
+      if (activeCloudKey) {
+        const tokens = activeCloudKey.startsWith('mm_') ? activeCloudKey.slice(3).split('~') : [activeCloudKey];
+        for (let i = 0; i < tokens.length; i++) {
+          const tk = tokens[i];
+          if (tk.startsWith('jb_')) {
+            fetchWithTimeout('https://jsonblob.com/api/jsonBlob/' + tk.slice(3), {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              body: JSON.stringify({ n: currentProjectName, f: currentFiles, owner: getCreatorMeta(), keepAlive: true, t: Date.now() })
+            }, 7000).catch(function() {});
+          } else {
+            fetchSingleMirror(tk).catch(function() {});
+          }
+        }
+      }
+      const frame = document.getElementById('previewFrame');
+      if (frame && !frame.srcdoc && Object.keys(currentFiles).length > 0) {
+        runActiveFileNow();
+      }
+    } catch (e) {}
+  };
+  _keepAliveTimer = setInterval(pulse, 45000);
 }
 
 function getEffectiveBaseUrl() {
@@ -1162,28 +1230,30 @@ async function saveAndGeneratePublicLink(silent) {
     } catch (e) {}
   }
 
+  let activeAutoCloudId = null;
   if (!shareUrl) {
-    const autoCloudId = await uploadToAutoPublicCloud(currentProjectName, currentFiles);
-    if (autoCloudId) {
-      shareUrl = baseUrl + '#live=' + autoCloudId;
+    activeAutoCloudId = await uploadToAutoPublicCloud(currentProjectName, currentFiles);
+    if (activeAutoCloudId) {
+      shareUrl = baseUrl + '#live=' + activeAutoCloudId;
       modeTag.className = 'link-mode-tag tag-cloud';
-      modeTag.textContent = '🌐 ลิงก์ออนไลน์จริง (เปิดได้ทุกเครื่อง)';
+      modeTag.textContent = '🌐 ลิงก์ออนไลน์ถาวร + Keep-Alive (เปิดได้ทุกเครื่อง)';
     }
   }
 
   if (!shareUrl) {
-    const compressed = await compressStringToBase64Url(JSON.stringify({ n: currentProjectName, f: currentFiles }));
+    const compressed = await compressStringToBase64Url(JSON.stringify({ n: currentProjectName, f: currentFiles, owner: getCreatorMeta(), keepAlive: true }));
     const candidateUrl = baseUrl + '#share=' + compressed;
-    if (candidateUrl.length <= 90000) {
+    if (candidateUrl.length <= 250000) {
       shareUrl = candidateUrl;
       modeTag.className = 'link-mode-tag tag-public';
-      modeTag.textContent = '🌐 ลิงก์ฝังโค้ด (เปิดได้ทุกเครื่อง)';
+      modeTag.textContent = '🌐 ลิงก์ฝังโค้ดในตัว (เปิดได้ทุกมือถือไม่ต้องใช้ไฟล์)';
     } else {
       shareUrl = baseUrl + '#project=' + currentProjectId;
       modeTag.className = 'link-mode-tag tag-temp';
-      modeTag.textContent = '⚠️ เฉพาะเครื่องนี้ (แนะนำโฮสต์เว็บ)';
+      modeTag.textContent = '⚠️ เฉพาะเครื่องนี้ (ไฟล์ใหญ่เกิน แนะนำใส่ GitHub Token)';
     }
   }
+  startKeepAliveEngine(activeAutoCloudId);
 
   const record = { id: currentProjectId, name: currentProjectName, files: currentFiles, shareUrl: shareUrl, gistId: cloudGistId, updatedAt: new Date().toISOString() };
   await saveProjectToDB(record);
@@ -1222,15 +1292,26 @@ async function shareViaSystem() {
   copyShareUrl();
 }
 
+function applyLoadedOwnerInfo(data) {
+  if (data && data.owner && data.owner.email) {
+    window._sharedOwnerInfo = data.owner;
+    document.title = (data.n || 'Live Web') + ' • by ' + data.owner.email;
+  } else {
+    document.title = data.n || 'Live Web';
+  }
+}
+
 async function loadFromAutoPublicCloud(cloudKey) {
-  showLoading(true, '🌐 กำลังเปิดหน้าเว็บ...');
+  showLoading(true, '🌐 กำลังดึงข้อมูลจากอีเมลผู้สร้าง & เปิดหน้าเว็บ...');
   try {
     const data = await fetchFromAutoPublicCloud(cloudKey);
     if (!data || !data.f) throw new Error('ข้อมูลโปรเจกต์ไม่ครบถ้วน');
     currentProjectName = data.n || 'shared-web';
     currentFiles = data.f || {};
+    applyLoadedOwnerInfo(data);
     document.body.classList.add('shared-mode');
     runActiveFileNow();
+    startKeepAliveEngine(cloudKey);
     showLoading(false);
   } catch (e) {
     showLoading(true, '', '❌ ไม่สามารถเปิดลิงก์นี้ได้: ' + e.message);
@@ -1238,15 +1319,17 @@ async function loadFromAutoPublicCloud(cloudKey) {
 }
 
 async function loadFromPublicShareHash(encoded) {
-  showLoading(true, '🌐 กำลังเปิดหน้าเว็บ...');
+  showLoading(true, '🌐 กำลังถอดรหัสลิงก์ & รันหน้าเว็บ...');
   try {
     const jsonStr = await decompressBase64UrlToString(encoded);
     const data = JSON.parse(jsonStr);
     if (!data || typeof data !== 'object' || !data.f) throw new Error('โครงสร้างข้อมูลในลิงก์ไม่ถูกต้อง');
     currentProjectName = data.n || 'shared-web';
     currentFiles = data.f || {};
+    applyLoadedOwnerInfo(data);
     document.body.classList.add('shared-mode');
     runActiveFileNow();
+    startKeepAliveEngine(null);
     showLoading(false);
   } catch (e) {
     showLoading(true, '', '❌ ลิงก์ไม่ถูกต้องหรือข้อมูลเสียหาย (' + e.message + ')');
@@ -1264,9 +1347,11 @@ async function loadFromCloudGist(gistId) {
     const data = JSON.parse(bundleFile.content);
     currentProjectName = data.n || 'cloud-web';
     currentFiles = data.f || {};
+    applyLoadedOwnerInfo(data);
     window._activeGistId = gistId;
     document.body.classList.add('shared-mode');
     runActiveFileNow();
+    startKeepAliveEngine(null);
     showLoading(false);
   } catch (e) {
     showLoading(true, '', '❌ ไม่สามารถเปิดลิงก์นี้ได้: ' + e.message);
