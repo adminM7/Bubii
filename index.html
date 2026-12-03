@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>ZIP Web Sandbox PRO v6 — Live Share & Full Run</title>
+<title>ZIP Web Sandbox PRO v7 — Universal Mobile Link & Full Run</title>
 <style>
 :root {
   --bg-dark: #060a13;
@@ -221,7 +221,7 @@ body.shared-mode .floating-edit-btn { display: inline-flex; }
   <div class="brand">
     <div class="logo">Z</div>
     <span>ZIP Sandbox</span>
-    <span class="badge">V6 LIVE</span>
+    <span class="badge">V7 UNIVERSAL</span>
   </div>
   <div class="top-actions">
     <button onclick="openModal('savedModal')">📂 ที่บันทึก (<span id="savedCount">0</span>)</button>
@@ -390,7 +390,7 @@ window.addEventListener('DOMContentLoaded', async function() {
   document.getElementById('customBaseUrlInput').value = safeGetItem(CUSTOM_BASE_KEY) || '';
   if (isNonHttpOrigin() && !safeGetItem(CUSTOM_BASE_KEY)) { document.getElementById('localFileWarning').classList.add('show'); }
   const rawHash = window.location.hash || '';
-  const cleanHash = rawHash.split('&')[0];
+  const cleanHash = rawHash.split('&')[0].split('?')[0];
   if (cleanHash.startsWith('#live=')) { await loadFromAutoPublicCloud(cleanHash.slice(6)); }
   else if (cleanHash.startsWith('#share=')) { await loadFromPublicShareHash(cleanHash.slice(7)); }
   else if (cleanHash.startsWith('#cloud=')) { await loadFromCloudGist(cleanHash.slice(7)); }
@@ -443,29 +443,230 @@ function switchTab(tabName) {
   document.getElementById('pane-' + tabName).classList.add('active');
 }
 
-async function compressStringToBase64Url(str) {
-  const bytes = new TextEncoder().encode(str);
-  if ('CompressionStream' in window) {
-    try {
-      const cs = new CompressionStream('deflate-raw');
-      const writer = cs.writable.getWriter();
-      writer.write(bytes);
-      writer.close();
-      const buf = await new Response(cs.readable).arrayBuffer();
-      return 'df_' + bufferToBase64Url(new Uint8Array(buf));
-    } catch (e) {}
+// Pure-JS URI-safe LZ compressor (100% compatible across all mobile browsers & LINE/FB/Messenger WebViews)
+const LZUri = (function() {
+  const keyStrUriSafe = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-$";
+  const baseReverseDic = {};
+  function getBaseValue(alphabet, character) {
+    if (!baseReverseDic[alphabet]) {
+      baseReverseDic[alphabet] = {};
+      for (let i = 0; i < alphabet.length; i++) baseReverseDic[alphabet][alphabet.charAt(i)] = i;
+    }
+    return baseReverseDic[alphabet][character];
   }
-  return 'raw_' + bufferToBase64Url(bytes);
+  function _compress(uncompressed, bitsPerChar, getCharFromInt) {
+    if (uncompressed == null) return "";
+    let i, value, context_dictionary = {}, context_dictionaryToCreate = {},
+        context_c = "", context_wc = "", context_w = "", context_enlargeIn = 2,
+        context_dictSize = 3, context_numBits = 2, context_data = [], context_data_val = 0, context_data_position = 0;
+    for (let ii = 0; ii < uncompressed.length; ii += 1) {
+      context_c = uncompressed.charAt(ii);
+      if (!Object.prototype.hasOwnProperty.call(context_dictionary, context_c)) {
+        context_dictionary[context_c] = context_dictSize++;
+        context_dictionaryToCreate[context_c] = true;
+      }
+      context_wc = context_w + context_c;
+      if (Object.prototype.hasOwnProperty.call(context_dictionary, context_wc)) {
+        context_w = context_wc;
+      } else {
+        if (Object.prototype.hasOwnProperty.call(context_dictionaryToCreate, context_w)) {
+          if (context_w.charCodeAt(0) < 256) {
+            for (i = 0; i < context_numBits; i++) {
+              context_data_val = (context_data_val << 1);
+              if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; } else { context_data_position++; }
+            }
+            value = context_w.charCodeAt(0);
+            for (i = 0; i < 8; i++) {
+              context_data_val = (context_data_val << 1) | (value & 1);
+              if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; } else { context_data_position++; }
+              value = value >> 1;
+            }
+          } else {
+            value = 1;
+            for (i = 0; i < context_numBits; i++) {
+              context_data_val = (context_data_val << 1) | value;
+              if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; } else { context_data_position++; }
+              value = 0;
+            }
+            value = context_w.charCodeAt(0);
+            for (i = 0; i < 16; i++) {
+              context_data_val = (context_data_val << 1) | (value & 1);
+              if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; } else { context_data_position++; }
+              value = value >> 1;
+            }
+          }
+          context_enlargeIn--;
+          if (context_enlargeIn == 0) { context_enlargeIn = Math.pow(2, context_numBits); context_numBits++; }
+          delete context_dictionaryToCreate[context_w];
+        } else {
+          value = context_dictionary[context_w];
+          for (i = 0; i < context_numBits; i++) {
+            context_data_val = (context_data_val << 1) | (value & 1);
+            if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; } else { context_data_position++; }
+            value = value >> 1;
+          }
+        }
+        context_enlargeIn--;
+        if (context_enlargeIn == 0) { context_enlargeIn = Math.pow(2, context_numBits); context_numBits++; }
+        context_dictionary[context_wc] = context_dictSize++;
+        context_w = String(context_c);
+      }
+    }
+    if (context_w !== "") {
+      if (Object.prototype.hasOwnProperty.call(context_dictionaryToCreate, context_w)) {
+        if (context_w.charCodeAt(0) < 256) {
+          for (i = 0; i < context_numBits; i++) {
+            context_data_val = (context_data_val << 1);
+            if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; } else { context_data_position++; }
+          }
+          value = context_w.charCodeAt(0);
+          for (i = 0; i < 8; i++) {
+            context_data_val = (context_data_val << 1) | (value & 1);
+            if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; } else { context_data_position++; }
+            value = value >> 1;
+          }
+        } else {
+          value = 1;
+          for (i = 0; i < context_numBits; i++) {
+            context_data_val = (context_data_val << 1) | value;
+            if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; } else { context_data_position++; }
+            value = 0;
+          }
+          value = context_w.charCodeAt(0);
+          for (i = 0; i < 16; i++) {
+            context_data_val = (context_data_val << 1) | (value & 1);
+            if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; } else { context_data_position++; }
+            value = value >> 1;
+          }
+        }
+        context_enlargeIn--;
+        if (context_enlargeIn == 0) { context_enlargeIn = Math.pow(2, context_numBits); context_numBits++; }
+        delete context_dictionaryToCreate[context_w];
+      } else {
+        value = context_dictionary[context_w];
+        for (i = 0; i < context_numBits; i++) {
+          context_data_val = (context_data_val << 1) | (value & 1);
+          if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; } else { context_data_position++; }
+          value = value >> 1;
+        }
+      }
+      context_enlargeIn--;
+      if (context_enlargeIn == 0) { context_enlargeIn = Math.pow(2, context_numBits); context_numBits++; }
+    }
+    value = 2;
+    for (i = 0; i < context_numBits; i++) {
+      context_data_val = (context_data_val << 1) | (value & 1);
+      if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; } else { context_data_position++; }
+      value = value >> 1;
+    }
+    while (true) {
+      context_data_val = (context_data_val << 1);
+      if (context_data_position == bitsPerChar - 1) { context_data.push(getCharFromInt(context_data_val)); break; }
+      else context_data_position++;
+    }
+    return context_data.join('');
+  }
+  function _decompress(length, resetValue, getNextValue) {
+    let dictionary = [], next, enlargeIn = 4, dictSize = 4, numBits = 3, entry = "", result = [], i, w, bits, resb, maxpower, power, c,
+        data = { val: getNextValue(0), position: resetValue, index: 1 };
+    for (i = 0; i < 3; i += 1) dictionary[i] = i;
+    bits = 0; maxpower = Math.pow(2, 2); power = 1;
+    while (power != maxpower) {
+      resb = data.val & data.position; data.position >>= 1;
+      if (data.position == 0) { data.position = resetValue; data.val = getNextValue(data.index++); }
+      bits |= (resb > 0 ? 1 : 0) * power; power <<= 1;
+    }
+    switch (next = bits) {
+      case 0:
+        bits = 0; maxpower = Math.pow(2, 8); power = 1;
+        while (power != maxpower) {
+          resb = data.val & data.position; data.position >>= 1;
+          if (data.position == 0) { data.position = resetValue; data.val = getNextValue(data.index++); }
+          bits |= (resb > 0 ? 1 : 0) * power; power <<= 1;
+        }
+        c = String.fromCharCode(bits); break;
+      case 1:
+        bits = 0; maxpower = Math.pow(2, 16); power = 1;
+        while (power != maxpower) {
+          resb = data.val & data.position; data.position >>= 1;
+          if (data.position == 0) { data.position = resetValue; data.val = getNextValue(data.index++); }
+          bits |= (resb > 0 ? 1 : 0) * power; power <<= 1;
+        }
+        c = String.fromCharCode(bits); break;
+      case 2: return "";
+    }
+    dictionary[3] = c; w = c; result.push(c);
+    while (true) {
+      if (data.index > length) return "";
+      bits = 0; maxpower = Math.pow(2, numBits); power = 1;
+      while (power != maxpower) {
+        resb = data.val & data.position; data.position >>= 1;
+        if (data.position == 0) { data.position = resetValue; data.val = getNextValue(data.index++); }
+        bits |= (resb > 0 ? 1 : 0) * power; power <<= 1;
+      }
+      switch (c = bits) {
+        case 0:
+          bits = 0; maxpower = Math.pow(2, 8); power = 1;
+          while (power != maxpower) {
+            resb = data.val & data.position; data.position >>= 1;
+            if (data.position == 0) { data.position = resetValue; data.val = getNextValue(data.index++); }
+            bits |= (resb > 0 ? 1 : 0) * power; power <<= 1;
+          }
+          dictionary[dictSize++] = String.fromCharCode(bits); c = dictSize - 1; enlargeIn--; break;
+        case 1:
+          bits = 0; maxpower = Math.pow(2, 16); power = 1;
+          while (power != maxpower) {
+            resb = data.val & data.position; data.position >>= 1;
+            if (data.position == 0) { data.position = resetValue; data.val = getNextValue(data.index++); }
+            bits |= (resb > 0 ? 1 : 0) * power; power <<= 1;
+          }
+          dictionary[dictSize++] = String.fromCharCode(bits); c = dictSize - 1; enlargeIn--; break;
+        case 2: return result.join('');
+      }
+      if (enlargeIn == 0) { enlargeIn = Math.pow(2, numBits); numBits++; }
+      if (dictionary[c]) { entry = dictionary[c]; }
+      else { if (c === dictSize) entry = w + w.charAt(0); else return null; }
+      result.push(entry);
+      dictionary[dictSize++] = w + entry.charAt(0);
+      enlargeIn--;
+      w = entry;
+      if (enlargeIn == 0) { enlargeIn = Math.pow(2, numBits); numBits++; }
+    }
+  }
+  return {
+    compressToEncodedURIComponent: function(input) {
+      if (input == null) return "";
+      return _compress(input, 6, function(a) { return keyStrUriSafe.charAt(a); });
+    },
+    decompressFromEncodedURIComponent: function(input) {
+      if (input == null) return "";
+      if (input == "") return null;
+      input = input.replace(/ /g, "+");
+      return _decompress(input.length, 32, function(index) { return getBaseValue(keyStrUriSafe, input.charAt(index)); });
+    }
+  };
+})();
+
+async function compressStringToBase64Url(str) {
+  return 'lz_' + LZUri.compressToEncodedURIComponent(str);
 }
 
 async function decompressBase64UrlToString(b64url) {
-  const cleaned = decodeURIComponent((b64url || '').trim());
+  let cleaned = (b64url || '').replace(/\s+/g, '');
+  try { cleaned = decodeURIComponent(cleaned); } catch (e) {}
   if (!cleaned) throw new Error('ไม่พบข้อมูลในลิงก์แชร์');
-  if (cleaned.startsWith('raw_')) { return new TextDecoder().decode(base64UrlToBuffer(cleaned.slice(4))); }
+  if (cleaned.startsWith('lz_')) {
+    const out = LZUri.decompressFromEncodedURIComponent(cleaned.slice(3));
+    if (!out) throw new Error('ลิงก์ถูกตัดทอนระหว่างส่งแชท กรุณาใช้ลิงก์ Cloud หรือกดคัดลอกลิงก์ใหม่');
+    return out;
+  }
+  if (cleaned.startsWith('raw_')) {
+    return new TextDecoder().decode(base64UrlToBuffer(cleaned.slice(4)));
+  }
   const payloadPart = cleaned.startsWith('df_') ? cleaned.slice(3) : cleaned;
   const bytes = base64UrlToBuffer(payloadPart);
   if ('DecompressionStream' in window) {
-    const fmts = ['deflate-raw', 'deflate'];
+    const fmts = ['deflate-raw', 'deflate', 'gzip'];
     for (let i = 0; i < fmts.length; i++) {
       try {
         const ds = new DecompressionStream(fmts[i]);
@@ -473,11 +674,14 @@ async function decompressBase64UrlToString(b64url) {
         writer.write(bytes);
         writer.close();
         const buf = await new Response(ds.readable).arrayBuffer();
-        return new TextDecoder().decode(buf);
+        const txt = new TextDecoder().decode(buf);
+        if (txt && txt.trim().startsWith('{')) return txt;
       } catch (e) {}
     }
   }
-  return new TextDecoder().decode(bytes);
+  const fallbackTxt = new TextDecoder().decode(bytes);
+  if (fallbackTxt && fallbackTxt.trim().startsWith('{')) return fallbackTxt;
+  throw new Error('เบราว์เซอร์นี้ไม่รองรับลิงก์รูปแบบเก่า กรุณาสร้างลิงก์ใหม่จากเวอร์ชันนี้');
 }
 
 function bufferToBase64Url(uint8) {
@@ -862,10 +1066,36 @@ function openInNewTab() {
   }
 }
 
+async function fetchWithTimeout(url, options, timeoutMs) {
+  const controller = new AbortController();
+  const id = setTimeout(function() { controller.abort(); }, timeoutMs || 8000);
+  try {
+    const opts = Object.assign({}, options || {}, { signal: controller.signal });
+    return await fetch(url, opts);
+  } finally {
+    clearTimeout(id);
+  }
+}
+
 async function uploadToAutoPublicCloud(name, files) {
   const payload = JSON.stringify({ n: name, f: files, t: Date.now() });
   try {
-    const res = await fetch('https://jsonblob.com/api/jsonBlob', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: payload });
+    const res = await fetchWithTimeout('https://bytebin.lucko.me/post', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: payload
+    }, 8000);
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.key) return 'bb_' + data.key;
+    }
+  } catch (e) {}
+  try {
+    const res = await fetchWithTimeout('https://jsonblob.com/api/jsonBlob', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: payload
+    }, 8000);
     if (res.ok) {
       const loc = res.headers.get('Location') || res.headers.get('x-jsonblob');
       const blobId = loc && loc.split('/').pop();
@@ -873,20 +1103,29 @@ async function uploadToAutoPublicCloud(name, files) {
     }
   } catch (e) {}
   try {
-    const res = await fetch('https://api.npoint.io/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload });
+    const res = await fetchWithTimeout('https://api.npoint.io/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: payload
+    }, 8000);
     if (res.ok) { const data = await res.json(); if (data && data.id) return 'np_' + data.id; }
   } catch (e) {}
   return null;
 }
 
 async function fetchFromAutoPublicCloud(cloudKey) {
+  if (cloudKey.startsWith('bb_')) {
+    const res = await fetchWithTimeout('https://bytebin.lucko.me/' + cloudKey.slice(3), {}, 10000);
+    if (!res.ok) throw new Error('ไม่พบข้อมูลบน Cloud หรือลิงก์หมดอายุ');
+    return await res.json();
+  }
   if (cloudKey.startsWith('jb_')) {
-    const res = await fetch('https://jsonblob.com/api/jsonBlob/' + cloudKey.slice(3));
+    const res = await fetchWithTimeout('https://jsonblob.com/api/jsonBlob/' + cloudKey.slice(3), {}, 10000);
     if (!res.ok) throw new Error('ไม่พบข้อมูลบน Cloud หรือลิงก์หมดอายุ');
     return await res.json();
   }
   if (cloudKey.startsWith('np_')) {
-    const res = await fetch('https://api.npoint.io/' + cloudKey.slice(3));
+    const res = await fetchWithTimeout('https://api.npoint.io/' + cloudKey.slice(3), {}, 10000);
     if (!res.ok) throw new Error('ไม่พบข้อมูลบน Cloud หรือลิงก์หมดอายุ');
     return await res.json();
   }
