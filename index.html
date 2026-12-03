@@ -3,366 +3,364 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>ZIP Web Sandbox PRO v5</title>
+<title>ZIP Web Sandbox PRO v6 — Live Share & Full Run</title>
 <style>
-    :root {
-      --bg-dark: #070b14;
-      --bg-panel: #0f172a;
-      --bg-card: #1e293b;
-      --border: #334155;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --primary: #6366f1;
-      --primary-hover: #4f46e5;
-      --success: #10b981;
-      --warning: #f59e0b;
-      --danger: #ef4444;
-      --info: #0ea5e9;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg-dark); color: var(--text-main); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+:root {
+  --bg-dark: #060a13;
+  --bg-panel: #0d1526;
+  --bg-card: #162238;
+  --border: #283856;
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --primary: #6366f1;
+  --primary-hover: #4f46e5;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --info: #0ea5e9;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+body { background: var(--bg-dark); color: var(--text-main); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
 
-    header {
-      background: var(--bg-panel); border-bottom: 1px solid var(--border);
-      padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; z-index: 20;
-    }
-    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
-    .logo { width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(135deg, #6366f1, #a855f7); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; }
-    .badge { font-size: 10px; background: rgba(99,102,241,0.2); color: #a5b4fc; padding: 2px 7px; border-radius: 99px; border: 1px solid rgba(99,102,241,0.4); }
+header {
+  background: var(--bg-panel); border-bottom: 1px solid var(--border);
+  padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; z-index: 20;
+}
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
+.logo { width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(135deg, #6366f1, #10b981); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; }
+.badge { font-size: 10px; background: rgba(16,185,129,0.18); color: #34d399; padding: 2px 7px; border-radius: 99px; border: 1px solid rgba(16,185,129,0.4); }
 
-    .top-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    button {
-      border: none; border-radius: 8px; padding: 7px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
-      display: inline-flex; align-items: center; gap: 5px; transition: 0.15s; color: #fff; background: var(--bg-card); border: 1px solid var(--border);
-    }
-    button:active { transform: scale(0.97); }
-    button:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-primary { background: var(--primary); border-color: var(--primary); }
-    .btn-primary:hover { background: var(--primary-hover); }
-    .btn-success { background: var(--success); border-color: var(--success); color: #022c22; }
-    .btn-warning { background: var(--warning); border-color: var(--warning); color: #451a03; }
-    .btn-info { background: var(--info); border-color: var(--info); color: #082f49; }
-    .btn-danger { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.4); color: #fca5a5; }
+.top-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+button {
+  border: none; border-radius: 8px; padding: 7px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 5px; transition: 0.15s; color: #fff; background: var(--bg-card); border: 1px solid var(--border);
+}
+button:active { transform: scale(0.97); }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-primary { background: var(--primary); border-color: var(--primary); }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-success { background: var(--success); border-color: var(--success); color: #022c22; }
+.btn-warning { background: var(--warning); border-color: var(--warning); color: #451a03; }
+.btn-info { background: var(--info); border-color: var(--info); color: #082f49; }
+.btn-danger { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.4); color: #fca5a5; }
 
-    .link-bar {
-      background: #0b1120; border-bottom: 1px solid var(--border); padding: 8px 14px;
-      display: none; align-items: center; gap: 8px; flex-wrap: wrap;
-    }
-    .link-bar.active { display: flex; }
-    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); flex-shrink: 0; }
-    .link-mode-tag { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 6px; white-space: nowrap; }
-    .tag-public { background: rgba(16,185,129,0.2); color: #34d399; border: 1px solid rgba(16,185,129,0.4); }
-    .tag-cloud { background: rgba(14,165,233,0.2); color: #38bdf8; border: 1px solid rgba(14,165,233,0.4); }
-    .tag-temp { background: rgba(245,158,11,0.2); color: #fbbf24; border: 1px solid rgba(245,158,11,0.4); }
-    .link-input {
-      flex: 1; min-width: 180px; background: var(--bg-panel); border: 1px solid var(--border);
-      color: #e2e8f0; padding: 6px 10px; border-radius: 6px; font-size: 12px; outline: none;
-    }
+.link-bar {
+  background: #09101d; border-bottom: 1px solid var(--border); padding: 8px 14px;
+  display: none; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.link-bar.active { display: flex; }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); flex-shrink: 0; }
+.link-mode-tag { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 6px; white-space: nowrap; }
+.tag-public { background: rgba(16,185,129,0.2); color: #34d399; border: 1px solid rgba(16,185,129,0.4); }
+.tag-cloud { background: rgba(14,165,233,0.2); color: #38bdf8; border: 1px solid rgba(14,165,233,0.4); }
+.tag-temp { background: rgba(245,158,11,0.2); color: #fbbf24; border: 1px solid rgba(245,158,11,0.4); }
+.link-input {
+  flex: 1; min-width: 180px; background: var(--bg-panel); border: 1px solid var(--border);
+  color: #e2e8f0; padding: 6px 10px; border-radius: 6px; font-size: 12px; outline: none;
+}
 
-    .local-warning {
-      background: rgba(245, 158, 11, 0.15); border-bottom: 1px solid rgba(245, 158, 11, 0.4);
-      color: #fcd34d; padding: 8px 14px; font-size: 12px; display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-    }
-    .local-warning.show { display: flex; }
+.local-warning {
+  background: rgba(245, 158, 11, 0.14); border-bottom: 1px solid rgba(245, 158, 11, 0.4);
+  color: #fcd34d; padding: 8px 14px; font-size: 12px; display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+}
+.local-warning.show { display: flex; }
 
-    .mobile-tabs {
-      display: flex; background: var(--bg-panel); border-bottom: 1px solid var(--border);
-    }
-    .tab-btn {
-      flex: 1; border-radius: 0; border: none; border-bottom: 2px solid transparent;
-      background: transparent; color: var(--text-muted); padding: 10px; justify-content: center; font-size: 13px;
-    }
-    .tab-btn.active { color: #fff; border-bottom-color: var(--primary); background: rgba(99,102,241,0.08); }
+.mobile-tabs {
+  display: flex; background: var(--bg-panel); border-bottom: 1px solid var(--border);
+}
+.tab-btn {
+  flex: 1; border-radius: 0; border: none; border-bottom: 2px solid transparent;
+  background: transparent; color: var(--text-muted); padding: 10px; justify-content: center; font-size: 13px;
+}
+.tab-btn.active { color: #fff; border-bottom-color: var(--primary); background: rgba(99,102,241,0.08); }
 
-    .workspace { flex: 1; display: flex; position: relative; overflow: hidden; }
-    .pane { display: none; flex-direction: column; width: 100%; height: 100%; overflow: hidden; }
-    .pane.active { display: flex; }
+.workspace { flex: 1; display: flex; position: relative; overflow: hidden; }
+.pane { display: none; flex-direction: column; width: 100%; height: 100%; overflow: hidden; }
+.pane.active { display: flex; }
 
-    @media (min-width: 900px) {
-      .mobile-tabs { display: none; }
-      .pane { display: flex !important; }
-      #pane-files { width: 275px; border-right: 1px solid var(--border); flex-shrink: 0; }
-      #pane-code { width: 42%; border-right: 1px solid var(--border); flex-shrink: 0; }
-      #pane-preview { flex: 1; }
-    }
+@media (min-width: 900px) {
+  .mobile-tabs { display: none; }
+  .pane { display: flex !important; }
+  #pane-files { width: 270px; border-right: 1px solid var(--border); flex-shrink: 0; }
+  #pane-code { width: 42%; border-right: 1px solid var(--border); flex-shrink: 0; }
+  #pane-preview { flex: 1; }
+}
 
-    .empty-state {
-      position: absolute; inset: 0; background: var(--bg-dark); z-index: 15;
-      display: flex; align-items: center; justify-content: center; padding: 20px;
-    }
-    .empty-state.hidden { display: none; }
-    .drop-card {
-      background: var(--bg-panel); border: 2px dashed var(--border); border-radius: 18px;
-      padding: 32px 24px; max-width: 480px; width: 100%; text-align: center;
-    }
-    .drop-card h2 { font-size: 18px; margin: 12px 0 8px; }
-    .drop-card p { font-size: 13px; color: var(--text-muted); line-height: 1.5; margin-bottom: 20px; }
+.empty-state {
+  position: absolute; inset: 0; background: var(--bg-dark); z-index: 15;
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+.empty-state.hidden { display: none; }
+.drop-card {
+  background: var(--bg-panel); border: 2px dashed var(--border); border-radius: 18px;
+  padding: 32px 24px; max-width: 480px; width: 100%; text-align: center;
+}
+.drop-card h2 { font-size: 18px; margin: 12px 0 8px; }
+.drop-card p { font-size: 13px; color: var(--text-muted); line-height: 1.5; margin-bottom: 20px; }
 
-    .pane-header {
-      background: #0b1120; border-bottom: 1px solid var(--border); padding: 8px 12px;
-      display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text-muted); gap: 6px;
-    }
-    .file-toolbar {
-      background: #0d1526; border-bottom: 1px solid var(--border); padding: 6px 8px;
-      display: flex; flex-wrap: wrap; gap: 5px;
-    }
-    .file-toolbar button { padding: 4px 8px; font-size: 11px; }
-    .file-list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
-    .file-row {
-      display: flex; align-items: center; gap: 4px; border-radius: 8px;
-      background: transparent; border: 1px solid transparent; padding: 2px 4px;
-    }
-    .file-row.selected { background: rgba(99,102,241,0.18); border-color: rgba(99,102,241,0.4); }
-    .file-item {
-      flex: 1; text-align: left; justify-content: flex-start; background: transparent; border: none;
-      color: #cbd5e1; padding: 7px 6px; font-weight: 500; min-width: 0;
-    }
-    .file-row.selected .file-item { color: #fff; }
-    .file-mini-actions { display: flex; gap: 2px; }
-    .file-mini-btn {
-      padding: 4px 6px; font-size: 10px; border-radius: 6px; background: rgba(30,41,59,0.85);
-      border: 1px solid #475569; color: #e2e8f0;
-    }
-    .file-mini-btn.del:hover { background: rgba(239,68,68,0.25); border-color: #ef4444; color: #fca5a5; }
+.pane-header {
+  background: #09101d; border-bottom: 1px solid var(--border); padding: 8px 12px;
+  display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text-muted); gap: 6px;
+}
+.file-toolbar {
+  background: #0c1424; border-bottom: 1px solid var(--border); padding: 6px 8px;
+  display: flex; flex-wrap: wrap; gap: 5px;
+}
+.file-toolbar button { padding: 4px 8px; font-size: 11px; }
+.file-list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+.file-row {
+  display: flex; align-items: center; gap: 4px; border-radius: 8px;
+  background: transparent; border: 1px solid transparent; padding: 2px 4px;
+}
+.file-row.selected { background: rgba(99,102,241,0.18); border-color: rgba(99,102,241,0.4); }
+.file-item {
+  flex: 1; text-align: left; justify-content: flex-start; background: transparent; border: none;
+  color: #cbd5e1; padding: 7px 6px; font-weight: 500; min-width: 0;
+}
+.file-row.selected .file-item { color: #fff; }
+.file-mini-actions { display: flex; gap: 2px; }
+.file-mini-btn {
+  padding: 4px 6px; font-size: 10px; border-radius: 6px; background: rgba(30,41,59,0.85);
+  border: 1px solid #475569; color: #e2e8f0;
+}
+.file-mini-btn.del:hover { background: rgba(239,68,68,0.25); border-color: #ef4444; color: #fca5a5; }
 
-    .code-area { flex: 1; position: relative; overflow: auto; background: #0d1117; }
-    pre { padding: 14px; font-size: 12.5px; line-height: 1.6; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; word-break: break-word; }
-    textarea#codeEditor {
-      width: 100%; height: 100%; background: #0d1117; color: #e2e8f0; border: none; padding: 14px;
-      font-size: 13px; line-height: 1.6; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; resize: none; outline: none; display: none;
-    }
-    .hl-tag { color: #7ee787; }
-    .hl-attr { color: #79c0ff; }
-    .hl-str { color: #a5d6ff; }
-    .hl-com { color: #8b949e; font-style: italic; }
+.code-area { flex: 1; position: relative; overflow: auto; background: #0b0f17; }
+pre { padding: 14px; font-size: 12.5px; line-height: 1.6; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; word-break: break-word; }
+textarea#codeEditor {
+  width: 100%; height: 100%; background: #0b0f17; color: #e2e8f0; border: none; padding: 14px;
+  font-size: 13px; line-height: 1.6; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; resize: none; outline: none; display: none;
+}
 
-    iframe#previewFrame { width: 100%; height: 100%; border: none; background: #fff; }
+iframe#previewFrame { width: 100%; height: 100%; border: none; background: #ffffff; display: block; }
 
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 50;
-      display: none; align-items: center; justify-content: center; padding: 16px;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal {
-      background: var(--bg-panel); border: 1px solid var(--border); border-radius: 16px;
-      width: 100%; max-width: 520px; max-height: 88dvh; display: flex; flex-direction: column; overflow: hidden;
-    }
-    .modal-head { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
-    .modal-body { padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; font-size: 13px; }
-    .field-group { display: flex; flex-direction: column; gap: 5px; }
-    .field-group label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
-    .input-box {
-      background: var(--bg-dark); border: 1px solid var(--border); color: #fff;
-      padding: 9px 12px; border-radius: 8px; font-size: 13px; width: 100%; outline: none;
-    }
-    .input-box:focus { border-color: var(--primary); }
-    .saved-card {
-      background: var(--bg-dark); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
-      display: flex; flex-direction: column; gap: 8px;
-    }
-    .info-box {
-      background: rgba(14,165,233,0.1); border: 1px solid rgba(14,165,233,0.3); border-radius: 10px;
-      padding: 10px 12px; font-size: 12px; color: #bae6fd; line-height: 1.5;
-    }
-    .error-banner {
-      background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.45); border-radius: 12px;
-      padding: 16px; max-width: 440px; text-align: center; color: #fecaca; line-height: 1.55;
-    }
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 50;
+  display: none; align-items: center; justify-content: center; padding: 16px;
+}
+.modal-backdrop.open { display: flex; }
+.modal {
+  background: var(--bg-panel); border: 1px solid var(--border); border-radius: 16px;
+  width: 100%; max-width: 520px; max-height: 88dvh; display: flex; flex-direction: column; overflow: hidden;
+}
+.modal-head { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+.modal-body { padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; font-size: 13px; }
+.field-group { display: flex; flex-direction: column; gap: 5px; }
+.field-group label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+.input-box {
+  background: var(--bg-dark); border: 1px solid var(--border); color: #fff;
+  padding: 9px 12px; border-radius: 8px; font-size: 13px; width: 100%; outline: none;
+}
+.input-box:focus { border-color: var(--primary); }
+.saved-card {
+  background: var(--bg-dark); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.info-box {
+  background: rgba(14,165,233,0.1); border: 1px solid rgba(14,165,233,0.3); border-radius: 10px;
+  padding: 10px 12px; font-size: 12px; color: #bae6fd; line-height: 1.5;
+}
+.error-banner {
+  background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.45); border-radius: 12px;
+  padding: 16px; max-width: 440px; text-align: center; color: #fecaca; line-height: 1.55;
+}
 
-    body.shared-mode header, body.shared-mode .link-bar, body.shared-mode .mobile-tabs,
-    body.shared-mode #pane-files, body.shared-mode #pane-code, body.shared-mode .empty-state,
-    body.shared-mode .local-warning {
-      display: none !important;
-    }
-    body.shared-mode #pane-preview { display: flex !important; width: 100%; height: 100dvh; }
-    body.shared-mode #pane-preview .pane-header { display: none !important; }
-    .floating-edit-btn {
-      position: fixed; bottom: 14px; right: 14px; z-index: 99;
-      background: rgba(15,23,42,0.88); backdrop-filter: blur(6px); border: 1px solid var(--border);
-      color: #cbd5e1; padding: 7px 12px; border-radius: 99px; font-size: 11px; display: none;
-    }
-    body.shared-mode .floating-edit-btn { display: inline-flex; }
+body.shared-mode header, body.shared-mode .link-bar, body.shared-mode .mobile-tabs,
+body.shared-mode #pane-files, body.shared-mode #pane-code, body.shared-mode .empty-state,
+body.shared-mode .local-warning {
+  display: none !important;
+}
+body.shared-mode .workspace { height: 100dvh; width: 100vw; }
+body.shared-mode #pane-preview { display: flex !important; width: 100%; height: 100%; }
+body.shared-mode #pane-preview .pane-header { display: none !important; }
+.floating-edit-btn {
+  position: fixed; bottom: 14px; right: 14px; z-index: 99;
+  background: rgba(15,23,42,0.85); backdrop-filter: blur(6px); border: 1px solid var(--border);
+  color: #cbd5e1; padding: 7px 12px; border-radius: 99px; font-size: 11px; display: none;
+}
+body.shared-mode .floating-edit-btn { display: inline-flex; }
 
-    .loading-screen {
-      position: fixed; inset: 0; background: var(--bg-dark); z-index: 80;
-      display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px;
-    }
-    .loading-screen.active { display: flex; }
-    .spinner {
-      width: 36px; height: 36px; border: 3px solid rgba(99,102,241,0.2); border-top-color: var(--primary);
-      border-radius: 50%; animation: spin 0.8s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
+.loading-screen {
+  position: fixed; inset: 0; background: var(--bg-dark); z-index: 80;
+  display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px;
+}
+.loading-screen.active { display: flex; }
+.spinner {
+  width: 36px; height: 36px; border: 3px solid rgba(99,102,241,0.2); border-top-color: var(--primary);
+  border-radius: 50%; animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
 
-    .toast {
-      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-      background: #1e293b; color: #fff; border: 1px solid #475569; padding: 10px 16px;
-      border-radius: 99px; font-size: 12.5px; z-index: 100; box-shadow: 0 10px 25px rgba(0,0,0,0.5);
-      display: none; text-align: center; max-width: 90vw;
-    }
-    </style>
+.toast {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  background: #1e293b; color: #fff; border: 1px solid #475569; padding: 10px 16px;
+  border-radius: 99px; font-size: 12.5px; z-index: 100; box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+  display: none; text-align: center; max-width: 90vw;
+}
+</style>
 </head>
 <body>
 
-  <div id="loadingScreen" class="loading-screen">
-    <div id="loadingSpinner" class="spinner"></div>
-    <div id="loadingText" style="font-size:14px; color:#cbd5e1; text-align:center;">กำลังโหลดหน้าเว็บที่แชร์...</div>
-    <div id="loadingErrorBox" style="display:none; flex-direction:column; align-items:center; gap:10px; margin-top:8px;">
-      <div class="error-banner" id="loadingErrorMsg">❌ ลิงก์แชร์ไม่ถูกต้องหรือข้อมูลเสียหาย</div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
-        <button class="btn-primary" onclick="clearHashAndOpenEditor()">🛠️ เปิดหน้าแก้ไข / อัปโหลดใหม่</button>
-        <button onclick="document.getElementById('loadingScreen').classList.remove('active')">ปิดหน้าต่างนี้</button>
+<div id="loadingScreen" class="loading-screen">
+  <div id="loadingSpinner" class="spinner"></div>
+  <div id="loadingText" style="font-size:14px; color:#cbd5e1; text-align:center;">กำลังโหลดหน้าเว็บ...</div>
+  <div id="loadingErrorBox" style="display:none; flex-direction:column; align-items:center; gap:10px; margin-top:8px;">
+    <div class="error-banner" id="loadingErrorMsg">❌ ไม่สามารถเปิดลิงก์นี้ได้</div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+      <button class="btn-primary" onclick="clearHashAndOpenEditor()">🛠️ เปิดหน้าแก้ไข / อัปโหลดใหม่</button>
+      <button onclick="document.getElementById('loadingScreen').classList.remove('active')">ปิดหน้าต่างนี้</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="fileInput" style="display:none" />
+<input type="file" id="addAssetInput" style="display:none" multiple />
+<input type="file" id="backupImportInput" style="display:none" />
+
+<header>
+  <div class="brand">
+    <div class="logo">Z</div>
+    <span>ZIP Sandbox</span>
+    <span class="badge">V6 LIVE</span>
+  </div>
+  <div class="top-actions">
+    <button onclick="openModal('savedModal')">📂 ที่บันทึก (<span id="savedCount">0</span>)</button>
+    <button onclick="openModal('accountModal')" id="accountBtn">👤 สมัครอีเมล</button>
+    <button class="btn-primary" onclick="triggerFilePick()">+ อัปโหลด ZIP/HTML</button>
+  </div>
+</header>
+
+<div id="localFileWarning" class="local-warning">
+  <span>⚠️ คุณเปิดไฟล์จากในเครื่อง (<code>file://</code> หรือ <code>content://</code>) หากโฮสต์ไฟล์นี้บนเว็บ (เช่น GitHub Pages / Vercel / Netlify) ลิงก์ที่ได้จะเปิดได้ทุกเครื่องบนโลกทันที!</span>
+  <button class="btn-warning" style="padding:5px 10px; font-size:11px;" onclick="downloadStandaloneHtml()">📥 โหลดไฟล์เว็บเดี่ยว (.html)</button>
+</div>
+
+<div id="linkBar" class="link-bar">
+  <span class="status-dot"></span>
+  <span id="linkModeTag" class="link-mode-tag tag-public">🌐 ลิงก์เปิดได้ทุกคน</span>
+  <input type="text" id="shareUrlInput" class="link-input" readonly />
+  <button id="copyBtn" onclick="copyShareUrl()">📋 คัดลอกลิงก์</button>
+  <button id="nativeShareBtn" class="btn-info" onclick="shareViaSystem()">📤 แชร์ลิงก์</button>
+  <button id="updateLinkBtn" class="btn-success" onclick="saveAndGeneratePublicLink()">💾 สร้าง/อัปเดตลิงก์</button>
+  <button onclick="openModal('shareOptionsModal')">⚙️ ตั้งค่า</button>
+</div>
+
+<div class="mobile-tabs">
+  <button class="tab-btn active" data-tab="preview" onclick="switchTab('preview')">🌐 หน้าเว็บจริง</button>
+  <button class="tab-btn" data-tab="code" onclick="switchTab('code')">💻 โค้ด & แก้ไข</button>
+  <button class="tab-btn" data-tab="files" onclick="switchTab('files')">📁 ไฟล์ (<span id="mobileFileCount">0</span>)</button>
+</div>
+
+<div class="workspace" id="dropZone">
+  <div id="emptyState" class="empty-state">
+    <div class="drop-card">
+      <div style="font-size: 42px;">🏁</div>
+      <h2>อัปโหลดไฟล์ ZIP หรือ HTML เพื่อสร้างลิงก์เปิดได้จริง</h2>
+      <p>รันโค้ดเต็มระบบเหมือนเปิดเว็บใน Google จริง พร้อมสร้างลิงก์แชร์ที่เปิดได้ข้ามเครื่อง</p>
+      <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+        <button class="btn-primary" style="padding:11px 18px; font-size:14px;" onclick="triggerFilePick()">📁 เลือกไฟล์ ZIP / HTML</button>
+        <button style="padding:11px 16px; font-size:14px;" onclick="createStarterProject()">✨ สร้างโปรเจกต์ตัวอย่าง</button>
       </div>
     </div>
   </div>
 
-  <input type="file" id="fileInput" style="display:none" />
-  <input type="file" id="addAssetInput" style="display:none" multiple />
-  <input type="file" id="backupImportInput" style="display:none" />
-
-  <header>
-    <div class="brand">
-      <div class="logo">Z</div>
-      <span>ZIP Sandbox</span>
-      <span class="badge">V5 STUDIO</span>
+  <aside id="pane-files" class="pane">
+    <div class="pane-header">
+      <span>โครงสร้างไฟล์</span>
+      <button style="padding:4px 8px; font-size:11px;" onclick="renameProjectPrompt()">🏷️ ชื่อโปรเจกต์</button>
     </div>
-    <div class="top-actions">
-      <button onclick="openModal('savedModal')">📂 ที่บันทึก (<span id="savedCount">0</span>)</button>
-      <button onclick="openModal('accountModal')" id="accountBtn">👤 สมัครอีเมล</button>
-      <button class="btn-primary" onclick="triggerFilePick()">+ อัปโหลด ZIP/HTML</button>
+    <div class="file-toolbar">
+      <button class="btn-primary" onclick="createNewFile('index.html')">+ HTML</button>
+      <button onclick="createNewFile('style.css')">+ CSS</button>
+      <button onclick="createNewFile('app.js')">+ JS</button>
+      <button onclick="createNewFile()">+ ไฟล์ว่าง</button>
+      <button class="btn-info" onclick="triggerAddAssets()">📎 แนบไฟล์/รูป</button>
     </div>
-  </header>
+    <div id="fileList" class="file-list"></div>
+  </aside>
 
-  <div id="localFileWarning" class="local-warning">
-    <span>⚠️ <b>สำคัญ:</b> ตอนนี้คุณเปิดไฟล์จากในเครื่องมือถือ กรุณานำไฟล์ <b>index.html</b> นี้ไปอัปโหลดขึ้นเว็บฟรี หรือกดปุ่ม <b>"📥 โหลดไฟล์เว็บพร้อมแชร์ (.html)"</b></span>
-    <button class="btn-warning" style="padding:5px 10px; font-size:11px;" onclick="downloadStandaloneHtml()">📥 โหลดไฟล์เว็บพร้อมแชร์ (.html)</button>
-  </div>
-
-  <div id="linkBar" class="link-bar">
-    <span class="status-dot"></span>
-    <span id="linkModeTag" class="link-mode-tag tag-public">🌐 ลิงก์เปิดได้ทุกคน</span>
-    <input type="text" id="shareUrlInput" class="link-input" readonly />
-    <button id="copyBtn" onclick="copyShareUrl()">📋 คัดลอกลิงก์</button>
-    <button id="updateLinkBtn" class="btn-success" onclick="saveAndGeneratePublicLink()">💾 อัปเดตลิงก์</button>
-    <button class="btn-info" onclick="openModal('shareOptionsModal')">⚙️ ตั้งค่าการแชร์</button>
-  </div>
-
-  <div class="mobile-tabs">
-    <button class="tab-btn active" data-tab="preview" onclick="switchTab('preview')">🌐 หน้าเว็บที่รัน</button>
-    <button class="tab-btn" data-tab="code" onclick="switchTab('code')">💻 โค้ด & แก้ไข</button>
-    <button class="tab-btn" data-tab="files" onclick="switchTab('files')">📁 ไฟล์ (<span id="mobileFileCount">0</span>)</button>
-  </div>
-
-  <div class="workspace" id="dropZone">
-    <div id="emptyState" class="empty-state">
-      <div class="drop-card">
-        <div style="font-size: 42px;">🚀</div>
-        <h2>อัปโหลดไฟล์ ZIP หรือ HTML เพื่อสร้างลิงก์แชร์</h2>
-        <p>สร้างลิงก์สั้นแบบ Cloud อัตโนมัติ แก้ไข/เปลี่ยนชื่อ/เพิ่มไฟล์ได้ครบในตัวเดียว</p>
-        <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
-          <button class="btn-primary" style="padding:11px 18px; font-size:14px;" onclick="triggerFilePick()">📁 เลือกไฟล์จากเครื่อง</button>
-          <button style="padding:11px 16px; font-size:14px;" onclick="createStarterProject()">✨ สร้างโปรเจกต์เริ่มต้น</button>
-        </div>
+  <section id="pane-code" class="pane">
+    <div class="pane-header">
+      <span id="currentFileName" style="font-weight:600; color:#e2e8f0; overflow:hidden; text-overflow:ellipsis;">ยังไม่ได้เลือกไฟล์</span>
+      <div style="display:flex; gap:5px; flex-shrink:0;">
+        <button id="renameFileBtn" style="padding:4px 8px; font-size:11px; display:none;" onclick="renameSelectedFile()">✏️ เปลี่ยนชื่อ</button>
+        <button id="duplicateFileBtn" style="padding:4px 8px; font-size:11px; display:none;" onclick="duplicateSelectedFile()">📑 ทำสำเนา</button>
+        <button id="editToggleBtn" style="padding:4px 10px; font-size:11px;" onclick="toggleEditMode()">✏️ แก้ไขโค้ด</button>
+        <button id="runEditedBtn" class="btn-success" style="padding:4px 10px; font-size:11px; display:none;" onclick="applyEditedCode()">▶ รันไฟล์ทันที</button>
       </div>
     </div>
-
-    <aside id="pane-files" class="pane">
-      <div class="pane-header">
-        <span>โครงสร้างไฟล์</span>
-        <button style="padding:4px 8px; font-size:11px;" onclick="renameProjectPrompt()">🏷️ ชื่อโปรเจกต์</button>
-      </div>
-      <div class="file-toolbar">
-        <button class="btn-primary" onclick="createNewFile('index.html')">+ HTML</button>
-        <button onclick="createNewFile('style.css')">+ CSS</button>
-        <button onclick="createNewFile('app.js')">+ JS</button>
-        <button onclick="createNewFile()">+ ไฟล์ว่าง</button>
-        <button class="btn-info" onclick="triggerAddAssets()">📎 แนบไฟล์/รูป</button>
-      </div>
-      <div id="fileList" class="file-list"></div>
-    </aside>
-
-    <section id="pane-code" class="pane">
-      <div class="pane-header">
-        <span id="currentFileName" style="font-weight:600; color:#e2e8f0; overflow:hidden; text-overflow:ellipsis;">ยังไม่ได้เลือกไฟล์</span>
-        <div style="display:flex; gap:5px; flex-shrink:0;">
-          <button id="renameFileBtn" style="padding:4px 8px; font-size:11px; display:none;" onclick="renameSelectedFile()">✏️ เปลี่ยนชื่อ</button>
-          <button id="duplicateFileBtn" style="padding:4px 8px; font-size:11px; display:none;" onclick="duplicateSelectedFile()">📑 ทำสำเนา</button>
-          <button id="editToggleBtn" style="padding:4px 10px; font-size:11px;" onclick="toggleEditMode()">✏️ แก้ไขโค้ด</button>
-          <button id="runEditedBtn" class="btn-success" style="padding:4px 10px; font-size:11px; display:none;" onclick="applyEditedCode()">▶ รัน & บันทึก</button>
-        </div>
-      </div>
-      <div class="code-area">
-        <pre id="codeViewer">เลือกไฟล์ทางซ้ายเพื่อดูหรือแก้ไขโค้ด...</pre>
-        <textarea id="codeEditor" spellcheck="false" placeholder="พิมพ์หรือวางโค้ดที่นี่..."></textarea>
-      </div>
-    </section>
-
-    <section id="pane-preview" class="pane active">
-      <div class="pane-header">
-        <span>Live Preview (รันเต็มระบบ)</span>
-        <div style="display:flex; gap:6px;">
-          <button style="padding:4px 8px; font-size:11px;" onclick="downloadStandaloneHtml()">📥 โหลดไฟล์เดี่ยว</button>
-          <button style="padding:4px 8px; font-size:11px;" onclick="openInNewTab()">↗ เปิดแท็บใหม่</button>
-          <button style="padding:4px 8px; font-size:11px;" onclick="renderPreview()">↻ รีเฟรช</button>
-        </div>
-      </div>
-      <iframe id="previewFrame" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-same-origin"></iframe>
-    </section>
-  </div>
-
-  <button class="floating-edit-btn" onclick="exitSharedMode()">🛠️ เปิดในตัวแก้ไข Sandbox</button>
-
-  <div id="accountModal" class="modal-backdrop">
-    <div class="modal">
-      <div class="modal-head">
-        <span>👤 ระบบสมัครสมาชิก & ผูกบัญชีอีเมล</span>
-        <button onclick="closeModal('accountModal')">✕</button>
-      </div>
-      <div class="modal-body" id="accountModalBody"></div>
+    <div class="code-area">
+      <pre id="codeViewer">เลือกไฟล์ทางซ้ายเพื่อดูหรือแก้ไขโค้ด...</pre>
+      <textarea id="codeEditor" spellcheck="false" placeholder="พิมพ์หรือวางโค้ดที่นี่..."></textarea>
     </div>
-  </div>
+  </section>
 
-  <div id="savedModal" class="modal-backdrop">
-    <div class="modal">
-      <div class="modal-head">
-        <span>📂 โปรเจกต์ที่บันทึกไว้ทั้งหมด</span>
-        <button onclick="closeModal('savedModal')">✕</button>
+  <section id="pane-preview" class="pane active">
+    <div class="pane-header">
+      <span>Live Run (รันไฟล์เต็มระบบเหมือนเปิดเว็บจริง)</span>
+      <div style="display:flex; gap:6px;">
+        <button class="btn-success" style="padding:4px 8px; font-size:11px;" onclick="runActiveFileNow()">▶ รันไฟล์</button>
+        <button style="padding:4px 8px; font-size:11px;" onclick="openInNewTab()">↗ เปิดแท็บใหม่</button>
+        <button style="padding:4px 8px; font-size:11px;" onclick="downloadStandaloneHtml()">📥 โหลด .html</button>
       </div>
-      <div class="modal-body" id="savedListContainer"></div>
     </div>
-  </div>
+    <iframe id="previewFrame" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-same-origin allow-downloads"></iframe>
+  </section>
+</div>
 
-  <div id="shareOptionsModal" class="modal-backdrop">
-    <div class="modal">
-      <div class="modal-head">
-        <span>⚙️ ตั้งค่าลิงก์แชร์สาธารณะ</span>
-        <button onclick="closeModal('shareOptionsModal')">✕</button>
+<button class="floating-edit-btn" onclick="exitSharedMode()">🛠️ เปิดโหมดแก้ไข</button>
+
+<div id="accountModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-head">
+      <span>👤 บัญชีอีเมล & สำรองข้อมูล</span>
+      <button onclick="closeModal('accountModal')">✕</button>
+    </div>
+    <div class="modal-body" id="accountModalBody"></div>
+  </div>
+</div>
+
+<div id="savedModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-head">
+      <span>📂 โปรเจกต์ที่บันทึกไว้</span>
+      <button onclick="closeModal('savedModal')">✕</button>
+    </div>
+    <div class="modal-body" id="savedListContainer"></div>
+  </div>
+</div>
+
+<div id="shareOptionsModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-head">
+      <span>⚙️ ตั้งค่าลิงก์แชร์ & โฮสต์</span>
+      <button onclick="closeModal('shareOptionsModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="info-box">
+        <b>วิธีทำให้คนอื่นเปิดลิงก์ได้ 100% ทุกเครื่อง:</b><br>
+        1. นำไฟล์ <b>index.html</b> นี้ไปวางบนโฮสต์ฟรี (เช่น GitHub Pages, Netlify, Vercel, Cloudflare Pages)<br>
+        2. เมื่ออัปโหลด ZIP หรือกดปุ่ม <b>"สร้าง/อัปเดตลิงก์"</b> ระบบจะฝากไฟล์ขึ้น Cloud สาธารณะและสร้างลิงก์ให้ทันที<br>
+        3. หรือใส่ <b>GitHub Token</b> ด้านล่างเพื่อเก็บลิงก์ถาวรบนบัญชี GitHub ของคุณเอง
       </div>
-      <div class="modal-body">
-        <div class="info-box">
-          <b>ระบบแชร์ลิงก์อัจฉริยะ 3 ชั้น:</b><br>
-          1. <b>Auto Public Cloud (#live=...):</b> ฝากโค้ดและไฟล์ทั้งหมดขึ้น Public Cloud อัตโนมัติทันที ได้ลิงก์สั้น ส่งให้เพื่อนเปิดข้ามเครื่องได้จริง<br>
-          2. <b>URL Encoded (#share=...):</b> สำรองในตัวลิงก์อัตโนมัติ<br>
-          3. <b>GitHub Gist Token (ทางเลือก):</b> สำหรับคนที่ต้องการเก็บประวัติและลบไฟล์บนบัญชี GitHub ส่วนตัว
-        </div>
-        <div class="field-group">
-          <label>โดเมนหลักของเว็บคุณ (กรอกเฉพาะกรณีรันจากไฟล์ในเครื่อง)</label>
-          <input type="url" id="customBaseUrlInput" class="input-box" placeholder="เช่น https://adminm7.github.io/" />
-        </div>
-        <div class="field-group">
-          <label>GitHub Personal Access Token (ไม่บังคับ)</label>
-          <input type="password" id="ghTokenInput" class="input-box" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" />
-        </div>
-        <div style="display:flex; gap:8px;">
-          <button class="btn-primary" style="flex:1; justify-content:center;" onclick="saveShareSettings()">บันทึกการตั้งค่า</button>
-          <button class="btn-danger" onclick="clearShareSettings()">ล้างค่า</button>
-        </div>
+      <div class="field-group">
+        <label>โดเมนหลักของเว็บคุณ (ถ้าเปิดจากไฟล์ในเครื่อง)</label>
+        <input type="url" id="customBaseUrlInput" class="input-box" placeholder="เช่น https://username.github.io/repo/" />
+      </div>
+      <div class="field-group">
+        <label>GitHub Personal Access Token (ไม่บังคับ)</label>
+        <input type="password" id="ghTokenInput" class="input-box" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" />
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn-primary" style="flex:1; justify-content:center;" onclick="saveShareSettings()">บันทึกการตั้งค่า</button>
+        <button class="btn-danger" onclick="clearShareSettings()">ล้างค่า</button>
       </div>
     </div>
   </div>
+</div>
 
-  <div id="toast" class="toast"></div>
-    
+<div id="toast" class="toast"></div>
+
 <script>
 const memoryStorage = {};
 function safeGetItem(key) { try { return localStorage.getItem(key); } catch (e) { return memoryStorage[key] || null; } }
@@ -372,11 +370,12 @@ function safeRemoveItem(key) { try { localStorage.removeItem(key); } catch (e) {
 let currentFiles = {};
 let selectedPath = null;
 let currentProjectId = null;
-let currentProjectName = 'untitled-web';
+let currentProjectName = 'moto-zip-studio';
 let isEditing = false;
 let inMemoryProjects = [];
+let lastLiveBlobUrl = null;
 
-const DB_NAME = 'ZipSandboxProDB';
+const DB_NAME = 'ZipSandboxProV6DB';
 const STORE_NAME = 'projects';
 const ACCOUNT_KEY = 'zipsandbox_user_account';
 const GH_TOKEN_KEY = 'zipsandbox_gh_token';
@@ -403,7 +402,7 @@ function showLoading(show, text, errorMsg) {
   const spinner = document.getElementById('loadingSpinner');
   const errBox = document.getElementById('loadingErrorBox');
   const errMsgEl = document.getElementById('loadingErrorMsg');
-  document.getElementById('loadingText').textContent = text || 'กำลังโหลดหน้าเว็บที่แชร์...';
+  document.getElementById('loadingText').textContent = text || 'กำลังโหลดหน้าเว็บ...';
   el.classList.toggle('active', !!show);
   if (errorMsg) {
     spinner.style.display = 'none';
@@ -497,21 +496,21 @@ function base64UrlToBuffer(b64url) {
 }
 
 async function createStarterProject() {
-  currentProjectName = 'my-web-app';
+  currentProjectName = 'moto-zip-project';
   currentProjectId = 'proj-' + Date.now();
   currentFiles = {
     'index.html': {
-      text: '<!DOCTYPE html>\n<html lang="th">\n<head>\n  <meta charset="UTF-8" />\n  <title>โปรเจกต์เว็บของฉัน</title>\n  <link rel="stylesheet" href="style.css" />\n</head>\n<body>\n  <div class="box">\n    <h1>สวัสดีจาก ZIP Sandbox v5</h1>\n    <p>แก้ไขไฟล์ HTML, CSS, JS ได้สดๆ และสร้างลิงก์แชร์ได้ทันที</p>\n    <button id="btnClick">กดทดสอบ JavaScript</button>\n    <p id="statusText"></p>\n  </div>\n  <script src="app.js"></' + 'script>\n</body>\n</html>',
+      text: '<!DOCTYPE html>\n<html lang="th">\n<head>\n  <meta charset="UTF-8" />\n  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n  <title>หน้าเว็บของฉัน</title>\n  <link rel="stylesheet" href="style.css" />\n</head>\n<body>\n  <div class="card">\n    <h1>พร้อมรันเต็มระบบ 🚀</h1>\n    <p>อัปโหลดไฟล์ ZIP หรือแก้โค้ดแล้วกดรันได้ทันที เปิดเหมือนเว็บจริงบน Google</p>\n    <button id="testBtn">ทดสอบรัน JS</button>\n    <div id="out"></div>\n  </div>\n  <script src="app.js"></' + 'script>\n</body>\n</html>',
       mime: 'text/html',
       isBinary: false
     },
     'style.css': {
-      text: 'body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: linear-gradient(135deg, #0f172a, #1e1b4b); color: #f8fafc; font-family: sans-serif; }\n.box { background: rgba(30, 41, 59, 0.9); padding: 28px; border-radius: 16px; border: 1px solid #475569; text-align: center; max-width: 420px; }\nbutton { margin-top: 12px; padding: 10px 18px; border: none; border-radius: 8px; background: #6366f1; color: #fff; font-weight: 700; cursor: pointer; }',
+      text: 'body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #0f172a; color: #f8fafc; font-family: sans-serif; padding: 20px; }\n.card { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 28px; max-width: 440px; width: 100%; text-align: center; }\nbutton { margin-top: 14px; padding: 10px 18px; border: 0; border-radius: 8px; background: #10b981; color: #022c22; font-weight: 700; cursor: pointer; }\n#out { margin-top: 12px; color: #38bdf8; font-weight: 600; }',
       mime: 'text/css',
       isBinary: false
     },
     'app.js': {
-      text: 'let count = 0;\ndocument.getElementById("btnClick")?.addEventListener("click", () => { count++; document.getElementById("statusText").textContent = "กดปุ่มไปแล้ว " + count + " ครั้ง"; });',
+      text: 'let n = 0;\ndocument.getElementById("testBtn").addEventListener("click", function() { n++; document.getElementById("out").textContent = "รันสคริปต์สำเร็จ ครั้งที่ " + n; });',
       mime: 'application/javascript',
       isBinary: false
     }
@@ -528,7 +527,7 @@ dropZone.addEventListener('dragover', function(e) { e.preventDefault(); });
 dropZone.addEventListener('drop', async function(e) { e.preventDefault(); if (e.dataTransfer.files.length) await processUploadedFile(e.dataTransfer.files[0]); });
 
 async function processUploadedFile(file) {
-  showToast('⏳ กำลังอ่านไฟล์และสร้างลิงก์แชร์สาธารณะ...');
+  showToast('⏳ กำลังแตกไฟล์และสร้างลิงก์เปิดได้จริง...');
   currentProjectName = file.name.replace(/\.[^/.]+$/, '') || 'web-project';
   currentProjectId = 'proj-' + Date.now();
   currentFiles = {};
@@ -538,7 +537,8 @@ async function processUploadedFile(file) {
       currentFiles = await extractZipBuffer(buf);
     } else {
       const text = await file.text();
-      currentFiles[file.name] = { text: text, mime: getMimeType(file.name), isBinary: false };
+      const fname = file.name.toLowerCase().endsWith('.html') || file.name.toLowerCase().endsWith('.htm') ? file.name : 'index.html';
+      currentFiles[fname] = { text: text, mime: getMimeType(fname), isBinary: false };
     }
     if (Object.keys(currentFiles).length === 0) return showToast('❌ ไม่พบไฟล์ภายใน ZIP');
     activateWorkspace();
@@ -617,7 +617,7 @@ function activateWorkspace() {
     const entry = keys.find(function(k) { return k.toLowerCase() === 'index.html'; }) || keys.find(function(k) { return k.endsWith('.html'); }) || keys[0];
     if (entry) selectFile(entry);
   } else { selectFile(selectedPath); }
-  renderPreview();
+  runActiveFileNow();
 }
 
 function renderFileList() {
@@ -699,7 +699,7 @@ async function applyEditedCode() {
   currentFiles[selectedPath].text = document.getElementById('codeEditor').value;
   toggleEditMode(false);
   selectFile(selectedPath);
-  renderPreview();
+  runActiveFileNow();
   await saveAndGeneratePublicLink(false);
   if (window.innerWidth < 900) switchTab('preview');
 }
@@ -739,7 +739,7 @@ function renameFileByPath(oldPath) {
   if (selectedPath === oldPath) selectedPath = clean;
   renderFileList();
   selectFile(selectedPath);
-  renderPreview();
+  runActiveFileNow();
   saveAndGeneratePublicLink(true);
   showToast('✏️ เปลี่ยนชื่อเป็น ' + clean + ' แล้ว');
 }
@@ -762,7 +762,7 @@ function deleteFileByPath(path) {
   if (selectedPath === path) selectedPath = Object.keys(currentFiles)[0] || null;
   renderFileList();
   if (selectedPath) selectFile(selectedPath);
-  renderPreview();
+  runActiveFileNow();
   saveAndGeneratePublicLink(true);
   showToast('🗑️ ลบไฟล์ ' + path + ' แล้ว');
 }
@@ -780,7 +780,7 @@ document.getElementById('addAssetInput').addEventListener('change', async functi
     else { const text = await file.text(); currentFiles[name] = { text: text, mime: mime, isBinary: false }; }
   }
   renderFileList();
-  renderPreview();
+  runActiveFileNow();
   await saveAndGeneratePublicLink(true);
   showToast('📎 เพิ่มไฟล์เข้าโปรเจกต์ ' + files.length + ' ไฟล์แล้ว');
 });
@@ -799,19 +799,30 @@ function renameProjectPrompt() {
 
 function buildBundledHtml(filesMap) {
   const keys = Object.keys(filesMap);
-  const htmlKey = keys.find(function(k) { return k.toLowerCase() === 'index.html'; }) || keys.find(function(k) { return k.endsWith('.html'); });
-  if (!htmlKey) return '<h1>ไม่พบไฟล์ HTML ในโปรเจกต์นี้</h1>';
+  let htmlKey = null;
+  if (selectedPath && selectedPath.toLowerCase().endsWith('.html') && filesMap[selectedPath]) {
+    htmlKey = selectedPath;
+  } else {
+    htmlKey = keys.find(function(k) { return k.toLowerCase() === 'index.html'; }) || keys.find(function(k) { return k.toLowerCase().endsWith('.html'); });
+  }
+  if (!htmlKey) {
+    const cssAll = keys.filter(function(k) { return k.toLowerCase().endsWith('.css'); }).map(function(k) { return filesMap[k].text || ''; }).join('\n');
+    const jsAll = keys.filter(function(k) { return k.toLowerCase().endsWith('.js'); }).map(function(k) { return filesMap[k].text || ''; }).join('\n');
+    return '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>' + cssAll + '</style></head><body><div id="app"></div><script>' + jsAll + '</' + 'script></body></html>';
+  }
   let html = filesMap[htmlKey].text || '';
   keys.forEach(function(path) {
     if (path === htmlKey) return;
     const f = filesMap[path];
     const escapedPath = path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    if (path.endsWith('.css')) {
+    if (path.toLowerCase().endsWith('.css')) {
       const linkRegex = new RegExp('<link[^>]+href=["\'](?!\.\/)?' + escapedPath + '["\'][^>]*>', 'gi');
-      if (linkRegex.test(html)) html = html.replace(linkRegex, '<style>\n' + f.text + '\n</' + 'style>');
-    } else if (path.endsWith('.js')) {
+      if (linkRegex.test(html)) html = html.replace(linkRegex, '<style>\n' + (f.text || '') + '\n</' + 'style>');
+      else if (html.includes('</head>')) html = html.replace('</head>', '<style>\n' + (f.text || '') + '\n</' + 'style>\n</head>');
+    } else if (path.toLowerCase().endsWith('.js')) {
       const scriptRegex = new RegExp('<script[^>]+src=["\'](?!\.\/)?' + escapedPath + '["\'][^>]*>\s*</' + 'script>', 'gi');
-      if (scriptRegex.test(html)) html = html.replace(scriptRegex, '<script>\n' + f.text + '\n</' + 'script>');
+      if (scriptRegex.test(html)) html = html.replace(scriptRegex, '<script>\n' + (f.text || '') + '\n</' + 'script>');
+      else if (html.includes('</body>')) html = html.replace('</body>', '<script>\n' + (f.text || '') + '\n</' + 'script>\n</body>');
     } else if (f.isBinary && f.dataUrl) {
       const assetRegex = new RegExp('(["\'])(?!\.\/)?' + escapedPath + '\1', 'g');
       html = html.replace(assetRegex, function(_, q) { return q + f.dataUrl + q; });
@@ -820,29 +831,46 @@ function buildBundledHtml(filesMap) {
   return html;
 }
 
-function renderPreview() { document.getElementById('previewFrame').srcdoc = buildBundledHtml(currentFiles); }
+function runActiveFileNow() {
+  const bundled = buildBundledHtml(currentFiles);
+  const frame = document.getElementById('previewFrame');
+  frame.removeAttribute('src');
+  frame.srcdoc = bundled;
+}
+
+function renderPreview() { runActiveFileNow(); }
 
 function downloadStandaloneHtml() {
   if (Object.keys(currentFiles).length === 0) return showToast('กรุณาอัปโหลดไฟล์ก่อน');
   const blob = new Blob([buildBundledHtml(currentFiles)], { type: 'text/html;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = currentProjectName + '-ready.html';
+  a.download = currentProjectName + '-live.html';
   a.click();
-  showToast('📥 ดาวน์โหลดไฟล์เว็บเดี่ยวเรียบร้อย!');
+  showToast('📥 ดาวน์โหลดไฟล์เว็บพร้อมรันเรียบร้อย!');
 }
 
 function openInNewTab() {
   const url = document.getElementById('shareUrlInput').value;
-  if (url && url.startsWith('http')) { window.open(url, '_blank'); }
-  else { const blob = new Blob([buildBundledHtml(currentFiles)], { type: 'text/html' }); window.open(URL.createObjectURL(blob), '_blank'); }
+  if (url && url.startsWith('http')) {
+    window.open(url, '_blank');
+  } else {
+    const blob = new Blob([buildBundledHtml(currentFiles)], { type: 'text/html;charset=utf-8' });
+    if (lastLiveBlobUrl) try { URL.revokeObjectURL(lastLiveBlobUrl); } catch (e) {}
+    lastLiveBlobUrl = URL.createObjectURL(blob);
+    window.open(lastLiveBlobUrl, '_blank');
+  }
 }
 
 async function uploadToAutoPublicCloud(name, files) {
   const payload = JSON.stringify({ n: name, f: files, t: Date.now() });
   try {
     const res = await fetch('https://jsonblob.com/api/jsonBlob', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: payload });
-    if (res.ok) { const loc = res.headers.get('Location') || res.headers.get('x-jsonblob'); const blobId = loc && loc.split('/').pop(); if (blobId) return 'jb_' + blobId; }
+    if (res.ok) {
+      const loc = res.headers.get('Location') || res.headers.get('x-jsonblob');
+      const blobId = loc && loc.split('/').pop();
+      if (blobId) return 'jb_' + blobId;
+    }
   } catch (e) {}
   try {
     const res = await fetch('https://api.npoint.io/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload });
@@ -852,8 +880,16 @@ async function uploadToAutoPublicCloud(name, files) {
 }
 
 async function fetchFromAutoPublicCloud(cloudKey) {
-  if (cloudKey.startsWith('jb_')) { const res = await fetch('https://jsonblob.com/api/jsonBlob/' + cloudKey.slice(3)); if (!res.ok) throw new Error('ไม่พบข้อมูลบน Cloud หรือลิงก์หมดอายุ'); return await res.json(); }
-  if (cloudKey.startsWith('np_')) { const res = await fetch('https://api.npoint.io/' + cloudKey.slice(3)); if (!res.ok) throw new Error('ไม่พบข้อมูลบน Cloud หรือลิงก์หมดอายุ'); return await res.json(); }
+  if (cloudKey.startsWith('jb_')) {
+    const res = await fetch('https://jsonblob.com/api/jsonBlob/' + cloudKey.slice(3));
+    if (!res.ok) throw new Error('ไม่พบข้อมูลบน Cloud หรือลิงก์หมดอายุ');
+    return await res.json();
+  }
+  if (cloudKey.startsWith('np_')) {
+    const res = await fetch('https://api.npoint.io/' + cloudKey.slice(3));
+    if (!res.ok) throw new Error('ไม่พบข้อมูลบน Cloud หรือลิงก์หมดอายุ');
+    return await res.json();
+  }
   throw new Error('รหัสลิงก์ไม่ถูกต้อง');
 }
 
@@ -871,59 +907,139 @@ async function saveAndGeneratePublicLink(silent) {
   const urlInput = document.getElementById('shareUrlInput');
   const modeTag = document.getElementById('linkModeTag');
   updateBtn.disabled = true;
-  urlInput.value = '⏳ กำลังสร้างลิงก์สาธารณะให้คนอื่นเปิดได้...';
+  urlInput.value = '⏳ กำลังอัปโหลดและสร้างลิงก์เปิดได้จริง...';
   const baseUrl = getEffectiveBaseUrl();
   const ghToken = safeGetItem(GH_TOKEN_KEY);
   let shareUrl = '';
   let cloudGistId = null;
-  if (ghToken) { try { cloudGistId = await uploadToGitHubGist(ghToken, currentProjectName, currentFiles, window._activeGistId); window._activeGistId = cloudGistId; shareUrl = baseUrl + '#cloud=' + cloudGistId; modeTag.className = 'link-mode-tag tag-cloud'; modeTag.textContent = '☁️ ลิงก์ GitHub Cloud (เปิดได้ทุกคน)'; } catch (e) {} }
-  if (!shareUrl) { const autoCloudId = await uploadToAutoPublicCloud(currentProjectName, currentFiles); if (autoCloudId) { shareUrl = baseUrl + '#live=' + autoCloudId; modeTag.className = 'link-mode-tag tag-cloud'; modeTag.textContent = '🌐 ลิงก์ออนไลน์สั้น (คนอื่นเปิดได้ทันที)'; } }
+
+  if (ghToken) {
+    try {
+      cloudGistId = await uploadToGitHubGist(ghToken, currentProjectName, currentFiles, window._activeGistId);
+      window._activeGistId = cloudGistId;
+      shareUrl = baseUrl + '#cloud=' + cloudGistId;
+      modeTag.className = 'link-mode-tag tag-cloud';
+      modeTag.textContent = '☁️ ลิงก์ GitHub (เปิดได้ทุกเครื่อง)';
+    } catch (e) {}
+  }
+
+  if (!shareUrl) {
+    const autoCloudId = await uploadToAutoPublicCloud(currentProjectName, currentFiles);
+    if (autoCloudId) {
+      shareUrl = baseUrl + '#live=' + autoCloudId;
+      modeTag.className = 'link-mode-tag tag-cloud';
+      modeTag.textContent = '🌐 ลิงก์ออนไลน์จริง (เปิดได้ทุกเครื่อง)';
+    }
+  }
+
   if (!shareUrl) {
     const compressed = await compressStringToBase64Url(JSON.stringify({ n: currentProjectName, f: currentFiles }));
     const candidateUrl = baseUrl + '#share=' + compressed;
-    if (candidateUrl.length <= 65000) { shareUrl = candidateUrl; modeTag.className = 'link-mode-tag tag-public'; modeTag.textContent = '🌐 ลิงก์ฝังโค้ดถาวร (คนอื่นเปิดได้ทันที)'; }
-    else { shareUrl = baseUrl + '#project=' + currentProjectId; modeTag.className = 'link-mode-tag tag-temp'; modeTag.textContent = '⚠️ ไฟล์ใหญ่มาก (แนะนำกดโหลดไฟล์เดี่ยว)'; }
+    if (candidateUrl.length <= 90000) {
+      shareUrl = candidateUrl;
+      modeTag.className = 'link-mode-tag tag-public';
+      modeTag.textContent = '🌐 ลิงก์ฝังโค้ด (เปิดได้ทุกเครื่อง)';
+    } else {
+      shareUrl = baseUrl + '#project=' + currentProjectId;
+      modeTag.className = 'link-mode-tag tag-temp';
+      modeTag.textContent = '⚠️ เฉพาะเครื่องนี้ (แนะนำโฮสต์เว็บ)';
+    }
   }
+
   const record = { id: currentProjectId, name: currentProjectName, files: currentFiles, shareUrl: shareUrl, gistId: cloudGistId, updatedAt: new Date().toISOString() };
   await saveProjectToDB(record);
   syncProjectToAccount(record);
   await refreshSavedCount();
   urlInput.value = shareUrl;
   updateBtn.disabled = false;
-  try { const hashPart = shareUrl.includes('#') ? shareUrl.slice(shareUrl.indexOf('#')) : ''; if (hashPart) history.replaceState(null, '', hashPart); } catch (e) {}
-  if (!silent) { if (!shareUrl.startsWith('http')) showToast('⚠️ กรุณานำไฟล์เว็บขึ้นโฮสต์ก่อนจึงจะส่งลิงก์ให้คนอื่นเปิดได้'); else showToast('✅ สร้างลิงก์สำเร็จ! กดคัดลอกส่งให้คนอื่นเปิดได้ทันที'); }
+
+  try {
+    const hashPart = shareUrl.includes('#') ? shareUrl.slice(shareUrl.indexOf('#')) : '';
+    if (hashPart && window.location.protocol.startsWith('http')) history.replaceState(null, '', hashPart);
+  } catch (e) {}
+
+  if (!silent) {
+    if (!shareUrl.startsWith('http')) showToast('⚠️ หากนำไฟล์นี้ขึ้นเว็บโฮสต์ จะได้ลิงก์ https:// ที่คนอื่นเปิดได้ 100%');
+    else showToast('✅ สร้างลิงก์สำเร็จ! เปิดได้จริงทุกเครื่อง');
+  }
 }
 
 function copyShareUrl() {
   const inp = document.getElementById('shareUrlInput');
   if (!inp.value || inp.value.startsWith('⏳')) return;
-  if (!inp.value.startsWith('http')) alert('⚠️ ลิงก์นี้ไม่ได้ขึ้นต้นด้วย https:// คนอื่นจะกดเปิดลิงก์นี้ไม่ได้ครับ');
-  if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(inp.value).then(function() { showToast('📋 คัดลอกลิงก์แล้ว!'); }).catch(function() { inp.select(); document.execCommand('copy'); showToast('📋 คัดลอกลิงก์แล้ว!'); }); }
-  else { inp.select(); document.execCommand('copy'); showToast('📋 คัดลอกลิงก์แล้ว!'); }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(inp.value).then(function() { showToast('📋 คัดลอกลิงก์แล้ว!'); }).catch(function() { inp.select(); document.execCommand('copy'); showToast('📋 คัดลอกลิงก์แล้ว!'); });
+  } else {
+    inp.select(); document.execCommand('copy'); showToast('📋 คัดลอกลิงก์แล้ว!');
+  }
+}
+
+async function shareViaSystem() {
+  const url = document.getElementById('shareUrlInput').value;
+  if (!url || url.startsWith('⏳')) return showToast('กรุณารอสร้างลิงก์ก่อน');
+  if (navigator.share) {
+    try { await navigator.share({ title: currentProjectName, url: url }); return; } catch (e) {}
+  }
+  copyShareUrl();
 }
 
 async function loadFromAutoPublicCloud(cloudKey) {
-  showLoading(true, '🌐 กำลังดึงข้อมูลเว็บจาก Cloud...');
-  try { const data = await fetchFromAutoPublicCloud(cloudKey); if (!data || !data.f) throw new Error('ข้อมูลโปรเจกต์ไม่ครบถ้วน'); currentProjectName = data.n || 'shared-web'; currentFiles = data.f || {}; document.body.classList.add('shared-mode'); renderPreview(); showLoading(false); }
-  catch (e) { showLoading(true, '', '❌ ไม่สามารถเปิดลิงก์ Cloud นี้ได้: ' + e.message); }
+  showLoading(true, '🌐 กำลังเปิดหน้าเว็บ...');
+  try {
+    const data = await fetchFromAutoPublicCloud(cloudKey);
+    if (!data || !data.f) throw new Error('ข้อมูลโปรเจกต์ไม่ครบถ้วน');
+    currentProjectName = data.n || 'shared-web';
+    currentFiles = data.f || {};
+    document.body.classList.add('shared-mode');
+    runActiveFileNow();
+    showLoading(false);
+  } catch (e) {
+    showLoading(true, '', '❌ ไม่สามารถเปิดลิงก์นี้ได้: ' + e.message);
+  }
 }
 
 async function loadFromPublicShareHash(encoded) {
-  showLoading(true, '🌐 กำลังเปิดหน้าเว็บที่แชร์...');
-  try { const jsonStr = await decompressBase64UrlToString(encoded); const data = JSON.parse(jsonStr); if (!data || typeof data !== 'object' || !data.f) throw new Error('โครงสร้างข้อมูลในลิงก์ไม่ถูกต้อง'); currentProjectName = data.n || 'shared-web'; currentFiles = data.f || {}; document.body.classList.add('shared-mode'); renderPreview(); showLoading(false); }
-  catch (e) { showLoading(true, '', '❌ ลิงก์แชร์ไม่ถูกต้องหรือข้อมูลเสียหาย (' + e.message + ')'); }
+  showLoading(true, '🌐 กำลังเปิดหน้าเว็บ...');
+  try {
+    const jsonStr = await decompressBase64UrlToString(encoded);
+    const data = JSON.parse(jsonStr);
+    if (!data || typeof data !== 'object' || !data.f) throw new Error('โครงสร้างข้อมูลในลิงก์ไม่ถูกต้อง');
+    currentProjectName = data.n || 'shared-web';
+    currentFiles = data.f || {};
+    document.body.classList.add('shared-mode');
+    runActiveFileNow();
+    showLoading(false);
+  } catch (e) {
+    showLoading(true, '', '❌ ลิงก์ไม่ถูกต้องหรือข้อมูลเสียหาย (' + e.message + ')');
+  }
 }
 
 async function loadFromCloudGist(gistId) {
-  showLoading(true, '☁️ กำลังโหลดโปรเจกต์จาก GitHub Cloud...');
-  try { const res = await fetch('https://api.github.com/gists/' + gistId); if (!res.ok) throw new Error('โปรเจกต์นี้ถูกลบออกจากระบบแล้ว'); const gist = await res.json(); const bundleFile = gist.files && gist.files['sandbox_bundle.json']; if (!bundleFile) throw new Error('ไม่พบข้อมูลเว็บใน Cloud'); const data = JSON.parse(bundleFile.content); currentProjectName = data.n || 'cloud-web'; currentFiles = data.f || {}; window._activeGistId = gistId; document.body.classList.add('shared-mode'); renderPreview(); showLoading(false); }
-  catch (e) { showLoading(true, '', '❌ ไม่สามารถเปิดลิงก์นี้ได้: ' + e.message); }
+  showLoading(true, '☁️ กำลังเปิดหน้าเว็บ...');
+  try {
+    const res = await fetch('https://api.github.com/gists/' + gistId);
+    if (!res.ok) throw new Error('โปรเจกต์นี้ถูกลบหรือไม่มีอยู่จริง');
+    const gist = await res.json();
+    const bundleFile = gist.files && gist.files['sandbox_bundle.json'];
+    if (!bundleFile) throw new Error('ไม่พบข้อมูลเว็บ');
+    const data = JSON.parse(bundleFile.content);
+    currentProjectName = data.n || 'cloud-web';
+    currentFiles = data.f || {};
+    window._activeGistId = gistId;
+    document.body.classList.add('shared-mode');
+    runActiveFileNow();
+    showLoading(false);
+  } catch (e) {
+    showLoading(true, '', '❌ ไม่สามารถเปิดลิงก์นี้ได้: ' + e.message);
+  }
 }
 
 async function loadFromLocalProject(projId) {
   const record = await getProjectFromDB(projId);
   if (!record) { showLoading(true, '', '⚠️ ไม่พบข้อมูลโปรเจกต์นี้ในเครื่อง'); return; }
-  currentProjectId = record.id; currentProjectName = record.name; currentFiles = record.files; document.body.classList.add('shared-mode'); renderPreview();
+  currentProjectId = record.id; currentProjectName = record.name; currentFiles = record.files;
+  document.body.classList.add('shared-mode');
+  runActiveFileNow();
 }
 
 function exitSharedMode() { document.body.classList.remove('shared-mode'); activateWorkspace(); document.getElementById('shareUrlInput').value = window.location.href; }
@@ -999,7 +1115,7 @@ async function loadSavedIntoEditor(id) {
   if (!p) return;
   currentProjectId = p.id; currentProjectName = p.name; currentFiles = p.files; window._activeGistId = p.gistId || null;
   closeModal('savedModal'); activateWorkspace(); document.getElementById('shareUrlInput').value = p.shareUrl;
-  try { const hashPart = p.shareUrl.includes('#') ? p.shareUrl.slice(p.shareUrl.indexOf('#')) : ''; if (hashPart) history.replaceState(null, '', hashPart); } catch (e) {}
+  try { const hashPart = p.shareUrl.includes('#') ? p.shareUrl.slice(p.shareUrl.indexOf('#')) : ''; if (hashPart && window.location.protocol.startsWith('http')) history.replaceState(null, '', hashPart); } catch (e) {}
 }
 
 function getUserAccount() { try { return JSON.parse(safeGetItem(ACCOUNT_KEY)); } catch (e) { return null; } }
