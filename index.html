@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>ZIP Web Sandbox PRO v10 — Syntax-Clean Full Runtime</title>
+<title>ZIP Web Sandbox PRO v11 — Clean Touch & Full Runtime</title>
 <style>
 :root {
   --bg-dark: #060a13;
@@ -20,7 +20,7 @@
   --info: #0ea5e9;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-body { background: var(--bg-dark); color: var(--text-main); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+body { background: var(--bg-dark); color: var(--text-main); min-height: 100dvh; display: flex; flex-direction: column; overflow-x: hidden; }
 
 header {
   background: var(--bg-panel); border-bottom: 1px solid var(--border);
@@ -74,7 +74,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 }
 .tab-btn.active { color: #fff; border-bottom-color: var(--primary); background: rgba(99,102,241,0.08); }
 
-.workspace { flex: 1; display: flex; position: relative; overflow: hidden; }
+.workspace { flex: 1; display: flex; position: relative; min-height: 75dvh; overflow: visible; }
 .pane { display: none; flex-direction: column; width: 100%; height: 100%; overflow: hidden; }
 .pane.active { display: flex; }
 
@@ -245,7 +245,7 @@ body.shared-mode iframe#previewFrame {
   <div class="brand">
     <div class="logo">Z</div>
     <span>ZIP Sandbox</span>
-    <span class="badge">V10 CLEAN</span>
+    <span class="badge">V11 READY</span>
   </div>
   <div class="top-actions">
     <button onclick="openModal('savedModal')">📂 ที่บันทึก (<span id="savedCount">0</span>)</button>
@@ -1030,26 +1030,26 @@ function normalizeAssetPath(p) {
 
 function resolveFileEntry(filesMap, rawRef) {
   if (!rawRef) return null;
-  const clean = normalizeAssetPath(rawRef);
+  var clean = normalizeAssetPath(rawRef);
   if (!clean) return null;
   if (filesMap[clean]) return { key: clean, file: filesMap[clean] };
-  const lower = clean.toLowerCase();
-  const keys = Object.keys(filesMap);
-  for (let i = 0; i < keys.length; i++) {
+  var lower = clean.toLowerCase();
+  var keys = Object.keys(filesMap);
+  for (var i = 0; i < keys.length; i++) {
     if (normalizeAssetPath(keys[i]).toLowerCase() === lower) return { key: keys[i], file: filesMap[keys[i]] };
   }
-  const baseName = lower.split('/').pop();
+  var baseName = lower.split('/').pop();
   if (baseName) {
-    for (let i = 0; i < keys.length; i++) {
-      if (keys[i].toLowerCase().split('/').pop() === baseName) return { key: keys[i], file: filesMap[keys[i]] };
+    for (var j = 0; j < keys.length; j++) {
+      if (keys[j].toLowerCase().split('/').pop() === baseName) return { key: keys[j], file: filesMap[keys[j]] };
     }
   }
   return null;
 }
 
 function buildBundledHtml(filesMap, targetHtmlKey) {
-  const keys = Object.keys(filesMap);
-  let htmlKey = targetHtmlKey && filesMap[targetHtmlKey] ? targetHtmlKey : null;
+  var keys = Object.keys(filesMap);
+  var htmlKey = (targetHtmlKey && filesMap[targetHtmlKey]) ? targetHtmlKey : null;
   if (!htmlKey) {
     if (selectedPath && selectedPath.toLowerCase().endsWith('.html') && filesMap[selectedPath]) {
       htmlKey = selectedPath;
@@ -1060,106 +1060,81 @@ function buildBundledHtml(filesMap, targetHtmlKey) {
     }
   }
   if (!htmlKey) {
-    const cssAll = keys.filter(function(k) { return k.toLowerCase().endsWith('.css'); }).map(function(k) { return filesMap[k].text || ''; }).join('\n');
-    const jsAll = keys.filter(function(k) { return k.toLowerCase().endsWith('.js'); }).map(function(k) { return filesMap[k].text || ''; }).join('\n');
+    var cssAll = keys.filter(function(k) { return k.toLowerCase().endsWith('.css'); }).map(function(k) { return filesMap[k].text || ''; }).join('\n');
+    var jsAll = keys.filter(function(k) { return k.toLowerCase().endsWith('.js'); }).map(function(k) { return filesMap[k].text || ''; }).join('\n');
     return '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>' + cssAll + '</style></head><body><div id="app"></div><script>' + jsAll + '</' + 'script></body></html>';
   }
 
-  let html = filesMap[htmlKey].text || '';
-  const inlinedSet = new Set([htmlKey]);
+  var html = filesMap[htmlKey].text || '';
+  var usedKeys = {};
+  usedKeys[htmlKey] = true;
 
-  // 1) Replace <link rel="stylesheet" href="..."> with inline <style> (supports ./, ../, subfolders, query strings)
+  // Replace local stylesheet links with embedded style blocks
   html = html.replace(/<link\b[^>]*href=["']([^"']+)["'][^>]*>/gi, function(fullTag, href) {
     if (/^(https?:|data:|blob:|\/\/)/i.test(href)) return fullTag;
-    const found = resolveFileEntry(filesMap, href);
-    if (found && !found.file.isBinary) {
-      inlinedSet.add(found.key);
-      if (found.key.toLowerCase().endsWith('.css') || /stylesheet/i.test(fullTag)) {
-        let cssText = found.file.text || '';
-        cssText = cssText.replace(/url\(\s*["']?([^"')]+)["']?\s*\)/gi, function(m, u) {
-          if (/^(https?:|data:|blob:|#)/i.test(u)) return m;
-          const asset = resolveFileEntry(filesMap, u);
-          if (asset && asset.file.isBinary && asset.file.dataUrl) return 'url("' + asset.file.dataUrl + '")';
-          return m;
-        });
-        return '<style data-src="' + found.key + '">\n' + cssText + '\n</' + 'style>';
-      }
+    var found = resolveFileEntry(filesMap, href);
+    if (!found) return fullTag;
+    usedKeys[found.key] = true;
+    if (!found.file.isBinary && (found.key.toLowerCase().endsWith('.css') || /stylesheet/i.test(fullTag))) {
+      var cssText = found.file.text || '';
+      cssText = cssText.replace(/url\(\s*["']?([^"')]+)["']?\s*\)/gi, function(m, u) {
+        if (/^(https?:|data:|blob:|#)/i.test(u)) return m;
+        var asset = resolveFileEntry(filesMap, u);
+        if (asset && asset.file.isBinary && asset.file.dataUrl) return 'url("' + asset.file.dataUrl + '")';
+        return m;
+      });
+      return '<style>\n' + cssText + '\n</' + 'style>';
     }
-    if (found && found.file.isBinary && found.file.dataUrl) {
+    if (found.file.isBinary && found.file.dataUrl) {
       return fullTag.replace(href, found.file.dataUrl);
     }
     return fullTag;
   });
 
-  // 2) Replace <script src="..."></script> with inline <script>
+  // Replace local script tags with embedded script blocks
   html = html.replace(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>\s*<\/script>/gi, function(fullTag, src) {
     if (/^(https?:|data:|blob:|\/\/)/i.test(src)) return fullTag;
-    const found = resolveFileEntry(filesMap, src);
-    if (found && !found.file.isBinary) {
-      inlinedSet.add(found.key);
-      const safeJs = (found.file.text || '').replace(/<\/script>/gi, '<\\/script>');
-      return '<script data-src="' + found.key + '">\n' + safeJs + '\n</' + 'script>';
-    }
-    return fullTag;
+    var found = resolveFileEntry(filesMap, src);
+    if (!found || found.file.isBinary) return fullTag;
+    usedKeys[found.key] = true;
+    var safeJs = (found.file.text || '').replace(/<\/script>/gi, '<\\/script>');
+    return '<script>\n' + safeJs + '\n</' + 'script>';
   });
 
-  // 3) Replace all remaining binary asset paths (images, audio, video, json, fonts) inside HTML & inline CSS
+  // Embed remaining binary assets and unlinked CSS/JS files
   keys.forEach(function(path) {
     if (path === htmlKey) return;
-    const f = filesMap[path];
-    const cleanP = normalizeAssetPath(path);
-    const baseP = cleanP.split('/').pop();
-    const candidates = Array.from(new Set([path, cleanP, './' + cleanP, baseP].filter(Boolean)));
+    var f = filesMap[path];
+    var cleanP = normalizeAssetPath(path);
+    var baseP = cleanP.split('/').pop();
+    var cands = [path, cleanP, './' + cleanP, baseP].filter(function(v, i, arr) { return v && arr.indexOf(v) === i; });
     if (f.isBinary && f.dataUrl) {
-      candidates.forEach(function(cand) {
-        const esc = cand.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const attrRegex = new RegExp('(["\'\(])' + esc + '(?:\\?[^"\'\)]*)?(["\'\)])', 'g');
-        html = html.replace(attrRegex, function(_, openQ, closeQ) { return openQ + f.dataUrl + closeQ; });
+      cands.forEach(function(cand) {
+        while (html.indexOf('"' + cand + '"') !== -1) {
+          html = html.split('"' + cand + '"').join('"' + f.dataUrl + '"');
+        }
+        while (html.indexOf("'" + cand + "'") !== -1) {
+          html = html.split("'" + cand + "'").join("'" + f.dataUrl + "'");
+        }
       });
-    } else if (!inlinedSet.has(path) && path.toLowerCase().endsWith('.css')) {
-      if (html.includes('</head>')) html = html.replace('</head>', '<style>\n' + (f.text || '') + '\n</' + 'style>\n</head>');
-    } else if (!inlinedSet.has(path) && path.toLowerCase().endsWith('.js')) {
-      const safeJs = (f.text || '').replace(/<\/script>/gi, '<\\/script>');
-      if (html.includes('</body>')) html = html.replace('</body>', '<script>\n' + safeJs + '\n</' + 'script>\n</body>');
+    } else if (!usedKeys[path] && path.toLowerCase().endsWith('.css')) {
+      if (html.indexOf('</head>') !== -1) html = html.replace('</head>', '<style>\n' + (f.text || '') + '\n</' + 'style>\n</head>');
+    } else if (!usedKeys[path] && path.toLowerCase().endsWith('.js')) {
+      var safeJs2 = (f.text || '').replace(/<\/script>/gi, '<\\/script>');
+      if (html.indexOf('</body>') !== -1) html = html.replace('</body>', '<script>\n' + safeJs2 + '\n</' + 'script>\n</body>');
     }
   });
-
-  // 4) Inject Virtual Multi-Page & Fetch/JSON Runtime Bridge so internal .html links and local JSON/TXT fetches never fail or turn black
-  const virtualTextFiles = {};
-  keys.forEach(function(k) {
-    if (!filesMap[k].isBinary) virtualTextFiles[normalizeAssetPath(k).toLowerCase()] = filesMap[k].text || '';
-  });
-  const runtimeBridge = '<script>(function(){' +
-    'var __VFILES=' + JSON.stringify(virtualTextFiles).replace(/<\/script>/gi, '<\\/script>') + ';' +
-    'function __norm(u){return String(u||"").split("?")[0].split("#")[0].replace(/^(\.\.\/)+/,"").replace(/^\.\//,"").replace(/^\//,"").toLowerCase();}' +
-    'var __origFetch=window.fetch;' +
-    'if(__origFetch){window.fetch=function(input,init){var url=typeof input==="string"?input:(input&&input.url)||"";if(url&&!/^(https?:|data:|blob:)/i.test(url)){var k=__norm(url);if(Object.prototype.hasOwnProperty.call(__VFILES,k)){return Promise.resolve(new Response(__VFILES[k],{status:200,headers:{"Content-Type":"application/json;charset=utf-8"}}));}}return __origFetch.apply(this,arguments);};}' +
-    'document.addEventListener("click",function(e){var a=e.target&&e.target.closest?e.target.closest("a[href]"):null;if(!a)return;var h=a.getAttribute("href");if(!h||h.startsWith("#")||/^(https?:|mailto:|tel:|javascript:)/i.test(h))return;var k=__norm(h);if(k.endsWith(".html")||k.endsWith(".htm")){e.preventDefault();window.parent.postMessage({type:"SANDBOX_NAVIGATE",href:h},"*");}},true);' +
-    'window.addEventListener("DOMContentLoaded",function(){setTimeout(function(){try{window.dispatchEvent(new Event("resize"));window.dispatchEvent(new Event("scroll"));}catch(e){}},120);});' +
-  '})();</' + 'script>';
-
-  if (html.includes('</head>')) html = html.replace('</head>', runtimeBridge + '\n</head>');
-  else html = runtimeBridge + '\n' + html;
 
   return html;
 }
 
-window.addEventListener('message', function(e) {
-  if (e && e.data && e.data.type === 'SANDBOX_NAVIGATE' && e.data.href) {
-    const found = resolveFileEntry(currentFiles, e.data.href);
-    if (found) {
-      runActiveFileNow(found.key);
-    }
-  }
-});
-
-let _activeFrameBlobUrl = null;
+var _activeFrameBlobUrl = null;
 function runActiveFileNow(overrideHtmlKey) {
-  const bundled = buildBundledHtml(currentFiles, overrideHtmlKey);
-  const frame = document.getElementById('previewFrame');
+  var bundled = buildBundledHtml(currentFiles, overrideHtmlKey);
+  var frame = document.getElementById('previewFrame');
   try {
     if (_activeFrameBlobUrl) { try { URL.revokeObjectURL(_activeFrameBlobUrl); } catch (e) {} }
-    const blob = new Blob([bundled], { type: 'text/html;charset=utf-8' });
+    var blob = new Blob([bundled], { type: 'text/html;charset=utf-8' });
     _activeFrameBlobUrl = URL.createObjectURL(blob);
     frame.removeAttribute('srcdoc');
     frame.src = _activeFrameBlobUrl;
