@@ -379,6 +379,7 @@ body.shared-mode iframe#previewFrame {
   <button id="copyBtn" class="btn-primary" onclick="copyShareUrl()">📋 คัดลอกลิงก์</button>
   <button id="nativeShareBtn" class="btn-info" onclick="shareViaSystem()">📤 แชร์ลิงก์</button>
   <button id="updateLinkBtn" class="btn-success" onclick="saveAndGeneratePublicLink()">💾 บันทึก & อัปเดตลิงก์</button>
+  <button class="btn-warning" onclick="openM7Security()">🛡️ ป้องกันการมองเห็น</button>
   <button onclick="openModal('shareOptionsModal')">⚙️ ระบบลิงก์</button>
 </div>
 
@@ -566,6 +567,60 @@ body.shared-mode iframe#previewFrame {
   </div>
 </div>
 
+
+
+<!-- M7 Private Access & Website Sync Manager -->
+<div id="m7SecurityModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-head">
+      <span>🛡️ ป้องกันการมองเห็น & ซิงก์เว็บไซต์อัตโนมัติ</span>
+      <button onclick="closeModal('m7SecurityModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="info-box">
+        โหมดส่วนตัวจะให้เซิร์ฟเวอร์ของเว็บไซต์ที่เชื่อมต่อเป็นผู้ตรวจสอบสิทธิ์ก่อนส่งหน้าเว็บให้ผู้เข้าชม
+        ผู้ใช้ที่ไม่มีสิทธิ์จะไม่สามารถเปิดหน้าเว็บได้ แม้จะมีลิงก์
+      </div>
+      <div class="field-group">
+        <label style="display:flex;align-items:center;gap:9px;">
+          <input id="m7PrivateEnabled" type="checkbox" style="width:18px;height:18px;">
+          🛡️ เปิดโหมดป้องกันการมองเห็น (Private)
+        </label>
+      </div>
+      <div class="field-group">
+        <label>อีเมลที่อนุญาตให้เข้าถึง (หนึ่งอีเมลต่อบรรทัด)</label>
+        <textarea id="m7AllowedEmails" class="input-box" rows="4" placeholder="owner@example.com&#10;member@example.com"></textarea>
+        <span style="font-size:11px;color:var(--text-muted);">เซิร์ฟเวอร์ต้องยืนยันอีเมลด้วยการเข้าสู่ระบบ/OTP จริง ไม่ใช่เชื่ออีเมลที่พิมพ์เอง</span>
+      </div>
+      <div class="field-group">
+        <label style="display:flex;align-items:center;gap:9px;">
+          <input id="m7AutoSyncEnabled" type="checkbox" checked style="width:18px;height:18px;">
+          🔄 ซิงก์ไฟล์และอัปเดตลิงก์อัตโนมัติเมื่อแก้ไข
+        </label>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn-info" style="flex:1;justify-content:center;" onclick="scanAndSyncM7Files()">🔎 สำรวจไฟล์และบันทึกรายชื่อ</button>
+        <button class="btn-primary" style="flex:1;justify-content:center;" onclick="saveM7SecuritySettings()">💾 บันทึกการป้องกัน</button>
+      </div>
+      <div id="m7SecurityFeedback" class="info-box">ยังไม่ได้สำรวจไฟล์</div>
+      <div class="info-box">
+        <b>ข้อจำกัดสำคัญ:</b> โหมดนี้ป้องกันการเข้าถึงหน้าเว็บได้เมื่อ Backend รองรับการยืนยันตัวตนและตรวจสิทธิ์ก่อนส่ง HTML/ไฟล์เท่านั้น
+        ไม่สามารถซ่อน source code จากผู้ที่ได้รับอนุญาตให้เปิดหน้าเว็บได้ เพราะเบราว์เซอร์ต้องดาวน์โหลดโค้ดไปแสดงผล
+        การซ่อนแถบโค้ดในหน้า M7 อย่างเดียวไม่ใช่การป้องกันจริง
+      </div>
+      <div class="field-group">
+        <label>การเชื่อมต่อ API</label>
+        <div class="info-box">
+          ต้องเชื่อมต่อเว็บไซต์ในเมนู “เว็บไซต์เชื่อมต่อ” และ Backend ต้องรองรับ:
+          <br>• GET /m7/health
+          <br>• POST /m7/files/scan — รับ/บันทึก manifest ของไฟล์
+          <br>• POST /m7/links — สร้างหรืออัปเดตลิงก์เดิม (upsert ด้วย project id/slug)
+          <br>• หน้า public link ต้องตรวจ session และ allowedEmails ก่อนส่งไฟล์ทุกครั้ง
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- Website Connector & Security Manager -->
 <div id="connectorModal" class="modal-backdrop">
@@ -1901,6 +1956,132 @@ async function onExpiryChanged() {
 // =========================================================================
 // MAIN SAVE & SHORT LINK GENERATOR (Cross-Device Cloud #g= + Expiry)
 // =========================================================================
+
+const M7_SECURITY_PREFIX = 'm7_project_security_v1_';
+const M7_FILE_MANIFEST_PREFIX = 'm7_file_manifest_v1_';
+
+function getM7ProjectSecurity() {
+  try {
+    return JSON.parse(safeGetItem(M7_SECURITY_PREFIX + (currentProjectId || 'default'))) || {};
+  } catch (e) { return {}; }
+}
+function saveM7ProjectSecurityLocal(config) {
+  safeSetItem(M7_SECURITY_PREFIX + (currentProjectId || 'default'), JSON.stringify(config));
+}
+function openM7Security() {
+  const cfg = getM7ProjectSecurity();
+  document.getElementById('m7PrivateEnabled').checked = !!cfg.private;
+  document.getElementById('m7AllowedEmails').value = (cfg.allowedEmails || []).join('\n');
+  document.getElementById('m7AutoSyncEnabled').checked = cfg.autoSync !== false;
+  document.getElementById('m7SecurityFeedback').textContent =
+    'ไฟล์ในโปรเจกต์ปัจจุบัน: ' + Object.keys(currentFiles || {}).length + ' ไฟล์';
+  openModal('m7SecurityModal');
+}
+function readM7SecurityForm() {
+  const allowedEmails = document.getElementById('m7AllowedEmails').value
+    .split(/[\n,;]+/).map(x => x.trim().toLowerCase()).filter(Boolean);
+  const invalid = allowedEmails.find(x => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x));
+  if (invalid) throw new Error('รูปแบบอีเมลไม่ถูกต้อง: ' + invalid);
+  return {
+    private: document.getElementById('m7PrivateEnabled').checked,
+    allowedEmails: Array.from(new Set(allowedEmails)),
+    autoSync: document.getElementById('m7AutoSyncEnabled').checked
+  };
+}
+function buildM7FileManifest() {
+  return Object.keys(currentFiles || {}).sort().map(path => {
+    const f = currentFiles[path] || {};
+    const content = f.isBinary ? (f.dataUrl || '') : (f.text || '');
+    return {
+      path,
+      mime: f.mime || getMimeType(path),
+      binary: !!f.isBinary,
+      size: typeof content === 'string' ? content.length : 0
+    };
+  });
+}
+async function scanAndSyncM7Files() {
+  const feedback = document.getElementById('m7SecurityFeedback');
+  const manifest = buildM7FileManifest();
+  if (!manifest.length) {
+    feedback.textContent = 'ยังไม่มีไฟล์ในโปรเจกต์ให้นำไปสำรวจ';
+    return;
+  }
+  const localRecord = { projectId: currentProjectId, scannedAt: new Date().toISOString(), files: manifest };
+  safeSetItem(M7_FILE_MANIFEST_PREFIX + (currentProjectId || 'default'), JSON.stringify(localRecord));
+  const connector = getActiveM7Connector();
+  if (connector && getConnectorToken(connector.id)) {
+    try {
+      const result = await callConnectorApi(connector, '/m7/files/scan', {
+        method: 'POST',
+        headers: {
+          'Authorization': 'Bearer ' + getConnectorToken(connector.id),
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({
+          projectId: currentProjectId,
+          projectName: currentProjectName,
+          files: manifest,
+          scannedAt: localRecord.scannedAt
+        })
+      });
+      feedback.textContent = 'สำรวจ ' + manifest.length + ' ไฟล์และส่งรายชื่อไปยังเว็บไซต์ที่เชื่อมต่อแล้ว' +
+        (result && result.saved ? ' (บันทึกบนเซิร์ฟเวอร์แล้ว)' : '');
+      feedback.className = 'success-box';
+    } catch (e) {
+      feedback.textContent = 'บันทึกรายชื่อไว้ใน M7 แล้ว แต่ส่งไปยังเว็บไซต์ไม่ได้: ' + e.message;
+      feedback.className = 'info-box';
+    }
+  } else {
+    feedback.textContent = 'สำรวจและบันทึกรายชื่อ ' + manifest.length +
+      ' ไฟล์ไว้ในเบราว์เซอร์แล้ว หากต้องการส่งไปยังเซิร์ฟเวอร์ ให้เชื่อมต่อเว็บไซต์และใส่ API Key ก่อน';
+    feedback.className = 'success-box';
+  }
+}
+async function saveM7SecuritySettings() {
+  let cfg;
+  try { cfg = readM7SecurityForm(); }
+  catch (e) { return showToast(e.message); }
+  if (cfg.private && !cfg.allowedEmails.length) {
+    return showToast('โหมดส่วนตัวต้องกำหนดอีเมลที่อนุญาตอย่างน้อย 1 อีเมล');
+  }
+  saveM7ProjectSecurityLocal(cfg);
+  const connector = getActiveM7Connector();
+  if (connector && getConnectorToken(connector.id)) {
+    try {
+      await callConnectorApi(connector, '/m7/links/security', {
+        method: 'POST',
+        headers: {
+          'Authorization': 'Bearer ' + getConnectorToken(connector.id),
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({
+          projectId: currentProjectId,
+          slug: currentShortSlug,
+          private: cfg.private,
+          allowedEmails: cfg.allowedEmails,
+          autoSync: cfg.autoSync
+        })
+      });
+      document.getElementById('m7SecurityFeedback').textContent =
+        'บันทึกการตั้งค่าใน M7 และส่งนโยบายไปยังเว็บไซต์ที่เชื่อมต่อแล้ว';
+      document.getElementById('m7SecurityFeedback').className = 'success-box';
+    } catch (e) {
+      document.getElementById('m7SecurityFeedback').textContent =
+        'บันทึกใน M7 แล้ว แต่ Backend ยังไม่รับนโยบาย: ' + e.message;
+      document.getElementById('m7SecurityFeedback').className = 'info-box';
+    }
+  } else if (cfg.private) {
+    document.getElementById('m7SecurityFeedback').textContent =
+      'บันทึกการตั้งค่าไว้แล้ว แต่ยังไม่เปิดใช้การป้องกันจริง: กรุณาเชื่อมต่อ Backend/API ก่อน';
+    document.getElementById('m7SecurityFeedback').className = 'info-box';
+  }
+  showToast('บันทึกการตั้งค่าความเป็นส่วนตัวแล้ว');
+  if (cfg.autoSync) await saveAndGeneratePublicLink(true);
+}
+
 async function saveAndGeneratePublicLink(silent) {
   if (Object.keys(currentFiles).length === 0) return;
   if (!currentProjectId) currentProjectId = 'proj-' + Date.now();
@@ -1947,7 +2128,13 @@ async function saveAndGeneratePublicLink(silent) {
           html: buildBundledHtml(currentFiles),
           expiryMode: expiryMode,
           expiresAt: expiresAt,
-          ownerEmail: (getUserAccount() || {}).email || null
+          ownerEmail: (getUserAccount() || {}).email || null,
+          security: getM7ProjectSecurity(),
+          filesManifest: buildM7FileManifest(),
+          syncMode: 'auto',
+          operation: 'upsert',
+          stableUrl: true,
+          revision: Date.now()
         })
       });
       if (data && data.url && /^https:\/\//i.test(data.url)) {
@@ -1988,6 +2175,17 @@ async function saveAndGeneratePublicLink(silent) {
     } catch (e) {}
   }
 
+  // Private projects must never fall back to public cloud/embed storage.
+  const projectSecurity = getM7ProjectSecurity();
+  if (!shareUrl && projectSecurity.private) {
+    updateBtn.disabled = false;
+    urlInput.value = '';
+    modeTag.className = 'link-mode-tag tag-public';
+    modeTag.textContent = '🔒 โหมดส่วนตัว: รอ Backend';
+    showToast('ยังสร้างลิงก์ส่วนตัวไม่ได้: ต้องเชื่อมต่อ Backend ที่รองรับการยืนยันอีเมลและสิทธิ์เจ้าของก่อน');
+    return;
+  }
+
   // 2. Default: Cross-Device Cloud Short Link (#g=<short-id>) -> Opens on ANY phone/browser!
   if (!shareUrl && engineMode !== 'embed-self') {
     const cloudCode = await uploadToCrossDeviceCloud(payloadObj);
@@ -2016,6 +2214,7 @@ async function saveAndGeneratePublicLink(silent) {
     shareUrl: shareUrl,
     expiryMode: expiryMode,
     expiresAt: expiresAt,
+    security: getM7ProjectSecurity(),
     updatedAt: new Date().toISOString()
   };
   await saveProjectToDB(record);
@@ -2391,6 +2590,7 @@ async function loadSavedIntoEditor(id) {
   currentCloudCode = p.cloudCode || null;
   currentProjectName = p.name;
   currentFiles = p.files;
+  if (p.security) saveM7ProjectSecurityLocal(p.security);
   document.getElementById('linkExpirySelect').value = p.expiryMode || 'perm';
   closeModal('savedModal');
   activateWorkspace();
