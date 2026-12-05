@@ -578,17 +578,17 @@ body.shared-mode iframe#previewFrame {
     </div>
     <div class="modal-body">
       <div class="info-box">
-        โหมดส่วนตัวจะให้เซิร์ฟเวอร์ของเว็บไซต์ที่เชื่อมต่อเป็นผู้ตรวจสอบสิทธิ์ก่อนส่งหน้าเว็บให้ผู้เข้าชม
-        ผู้ใช้ที่ไม่มีสิทธิ์จะไม่สามารถเปิดหน้าเว็บได้ แม้จะมีลิงก์
+        ระบบนี้ใช้ป้องกันหน้าแก้ไขของ M7 (รายการไฟล์/ตัวแก้ไขโค้ด/เครื่องมือจัดการ) สำหรับเจ้าของที่ยืนยันอีเมลแล้วเท่านั้น
+        ลิงก์ผลงานที่สร้างให้ผู้ชมยังเปิดได้ตามปกติ ไม่ถูกล็อกด้วยระบบนี้
       </div>
       <div class="field-group">
         <label style="display:flex;align-items:center;gap:9px;">
           <input id="m7PrivateEnabled" type="checkbox" style="width:18px;height:18px;">
-          🛡️ เปิดโหมดป้องกันการมองเห็น (Private)
+          🛡️ ป้องกันหน้าแก้ไข M7 สำหรับผู้ที่ไม่ได้รับอนุญาต
         </label>
       </div>
       <div class="field-group">
-        <label>อีเมลที่อนุญาตให้เข้าถึง (หนึ่งอีเมลต่อบรรทัด)</label>
+        <label>อีเมลเจ้าของที่อนุญาตให้เปิดหน้าแก้ไข M7</label>
         <textarea id="m7AllowedEmails" class="input-box" rows="4" placeholder="owner@example.com&#10;member@example.com"></textarea>
         <span style="font-size:11px;color:var(--text-muted);">เซิร์ฟเวอร์ต้องยืนยันอีเมลด้วยการเข้าสู่ระบบ/OTP จริง ไม่ใช่เชื่ออีเมลที่พิมพ์เอง</span>
       </div>
@@ -604,9 +604,9 @@ body.shared-mode iframe#previewFrame {
       </div>
       <div id="m7SecurityFeedback" class="info-box">ยังไม่ได้สำรวจไฟล์</div>
       <div class="info-box">
-        <b>ข้อจำกัดสำคัญ:</b> โหมดนี้ป้องกันการเข้าถึงหน้าเว็บได้เมื่อ Backend รองรับการยืนยันตัวตนและตรวจสิทธิ์ก่อนส่ง HTML/ไฟล์เท่านั้น
-        ไม่สามารถซ่อน source code จากผู้ที่ได้รับอนุญาตให้เปิดหน้าเว็บได้ เพราะเบราว์เซอร์ต้องดาวน์โหลดโค้ดไปแสดงผล
-        การซ่อนแถบโค้ดในหน้า M7 อย่างเดียวไม่ใช่การป้องกันจริง
+        <b>ข้อจำกัดสำคัญ:</b> ระบบนี้มีเป้าหมายล็อกหน้าเครื่องมือแก้ไขของ M7 เท่านั้น ไม่ล็อกลิงก์ผลงานที่แชร์ให้ผู้ชม
+        การป้องกันจริงต้องให้ Backend ตรวจ session/อีเมลก่อนส่งหน้าแอดมินและ API ทุกครั้ง
+        การซ่อนแถบโค้ดด้วย CSS/JavaScript อย่างเดียวไม่ใช่ระบบยืนยันตัวตน
       </div>
       <div class="field-group">
         <label>การเชื่อมต่อ API</label>
@@ -615,7 +615,8 @@ body.shared-mode iframe#previewFrame {
           <br>• GET /m7/health
           <br>• POST /m7/files/scan — รับ/บันทึก manifest ของไฟล์
           <br>• POST /m7/links — สร้างหรืออัปเดตลิงก์เดิม (upsert ด้วย project id/slug)
-          <br>• หน้า public link ต้องตรวจ session และ allowedEmails ก่อนส่งไฟล์ทุกครั้ง
+          <br>• POST /m7/protection/setup และ /m7/protection/verify — ยืนยันอีเมลเจ้าของและออกลิงก์ป้องกันหน้าแก้ไข
+          <br>• หน้าแก้ไข M7/API แอดมินต้องตรวจสิทธิ์เจ้าของ แต่ลิงก์ผลงานสาธารณะไม่ต้องตรวจอีเมล
         </div>
       </div>
     </div>
@@ -651,6 +652,25 @@ body.shared-mode iframe#previewFrame {
         <input id="connectorApiKey" type="password" class="input-box" autocomplete="off" placeholder="วาง API Key ที่เว็บไซต์ปลายทางออกให้" />
         <span style="font-size:11px;color:var(--text-muted);">คีย์จะเก็บไว้ใน session ของเบราว์เซอร์นี้เท่านั้น และจะหายเมื่อปิดเซสชัน</span>
       </div>
+      <div class="field-group" style="border:1px solid var(--border);border-radius:12px;padding:12px;">
+        <label>อีเมลเจ้าของ M7</label>
+        <input id="m7ProtectionEmail" type="email" class="input-box" autocomplete="email" placeholder="owner@example.com" />
+        <div style="font-size:11px;color:var(--text-muted);margin-top:5px;">
+          ใส่ API Key ด้านบนและอีเมลเจ้าของ จากนั้นกดยืนยัน ระบบจะให้ API ตรวจสอบอีเมลและสร้างลิงก์สำหรับนำไปวางในระบบป้องกันของ M7
+        </div>
+        <button class="btn-warning" style="width:100%;justify-content:center;margin-top:9px;" onclick="setupM7ProtectionConnection()">🛡️ ยืนยันอีเมลและสร้างลิงก์ป้องกัน</button>
+        <div id="m7ProtectionOtpArea" style="display:none;margin-top:10px;">
+          <label>รหัสยืนยันที่ได้รับทางอีเมล</label>
+          <input id="m7ProtectionOtp" class="input-box" inputmode="numeric" autocomplete="one-time-code" placeholder="กรอกรหัสยืนยัน" />
+          <button class="btn-primary" style="width:100%;justify-content:center;margin-top:8px;" onclick="verifyM7ProtectionEmail()">ยืนยันรหัสและเชื่อมต่อ</button>
+        </div>
+        <div id="m7ProtectionLinkArea" style="display:none;margin-top:10px;">
+          <label>ลิงก์ป้องกันที่ API สร้างให้ (นำไปวางในช่องระบบป้องกันของ M7)</label>
+          <input id="m7ProtectionLink" class="input-box" readonly />
+          <button class="btn-info" style="width:100%;justify-content:center;margin-top:8px;" onclick="copyM7ProtectionLink()">คัดลอกลิงก์ป้องกัน</button>
+        </div>
+        <div id="m7ProtectionFeedback" class="info-box" style="margin-top:10px;">ยังไม่ได้ยืนยันอีเมล</div>
+      </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn-info" style="flex:1;justify-content:center;" onclick="testWebsiteConnector()">🔎 ทดสอบการเชื่อมต่อ</button>
         <button class="btn-primary" style="flex:1;justify-content:center;" onclick="saveWebsiteConnector()">➕ บันทึกเว็บไซต์</button>
@@ -671,6 +691,9 @@ body.shared-mode iframe#previewFrame {
           ข้อกำหนด API สำหรับเว็บไซต์ปลายทาง:
           <br>• GET /m7/health — ตอบกลับ JSON เช่น {"ok":true}
           <br>• POST /m7/links — รับข้อมูลโปรเจกต์และส่งกลับ {"url":"https://..."}
+          <br>• POST /m7/protection/setup — รับ ownerEmail และส่ง challengeId/สถานะยืนยัน พร้อม protectionUrl เมื่อยืนยันแล้ว
+          <br>• POST /m7/protection/verify — ตรวจ OTP แล้วส่งกลับ {"verified":true,"protectionUrl":"https://..."}
+          <br>• protectionUrl ใช้ติดตั้ง/เชื่อมกับตัวป้องกันหน้าแก้ไข M7 เท่านั้น ห้ามนำไปล็อก public project links
           <br>• ใช้ HTTPS และตรวจสอบ Authorization: Bearer API_KEY ฝั่งเซิร์ฟเวอร์
         </div>
         <div class="error-banner">
@@ -2050,7 +2073,7 @@ async function saveM7SecuritySettings() {
   const connector = getActiveM7Connector();
   if (connector && getConnectorToken(connector.id)) {
     try {
-      await callConnectorApi(connector, '/m7/links/security', {
+      await callConnectorApi(connector, '/m7/protection/policy', {
         method: 'POST',
         headers: {
           'Authorization': 'Bearer ' + getConnectorToken(connector.id),
@@ -2060,8 +2083,9 @@ async function saveM7SecuritySettings() {
         body: JSON.stringify({
           projectId: currentProjectId,
           slug: currentShortSlug,
-          private: cfg.private,
+          protectEditor: cfg.private,
           allowedEmails: cfg.allowedEmails,
+          protectPublicLinks: false,
           autoSync: cfg.autoSync
         })
       });
@@ -2129,7 +2153,7 @@ async function saveAndGeneratePublicLink(silent) {
           expiryMode: expiryMode,
           expiresAt: expiresAt,
           ownerEmail: (getUserAccount() || {}).email || null,
-          security: getM7ProjectSecurity(),
+          security: Object.assign({}, getM7ProjectSecurity(), { protectEditor: true, protectPublicLinks: false }),
           filesManifest: buildM7FileManifest(),
           syncMode: 'auto',
           operation: 'upsert',
@@ -2173,17 +2197,6 @@ async function saveAndGeneratePublicLink(silent) {
         }
       }
     } catch (e) {}
-  }
-
-  // Private projects must never fall back to public cloud/embed storage.
-  const projectSecurity = getM7ProjectSecurity();
-  if (!shareUrl && projectSecurity.private) {
-    updateBtn.disabled = false;
-    urlInput.value = '';
-    modeTag.className = 'link-mode-tag tag-public';
-    modeTag.textContent = '🔒 โหมดส่วนตัว: รอ Backend';
-    showToast('ยังสร้างลิงก์ส่วนตัวไม่ได้: ต้องเชื่อมต่อ Backend ที่รองรับการยืนยันอีเมลและสิทธิ์เจ้าของก่อน');
-    return;
   }
 
   // 2. Default: Cross-Device Cloud Short Link (#g=<short-id>) -> Opens on ANY phone/browser!
@@ -2416,6 +2429,138 @@ function setConnectorFeedback(message, good) {
   el.className = good ? 'success-box' : 'info-box';
   el.textContent = message;
 }
+
+function setM7ProtectionFeedback(message, good) {
+  const el = document.getElementById('m7ProtectionFeedback');
+  if (!el) return;
+  el.className = good ? 'success-box' : 'info-box';
+  el.textContent = message;
+}
+function getM7ProtectionDraft() {
+  const name = document.getElementById('connectorName').value.trim();
+  const siteUrl = document.getElementById('connectorSiteUrl').value.trim();
+  const apiUrl = normalizeApiBase(document.getElementById('connectorApiUrl').value);
+  const token = document.getElementById('connectorApiKey').value.trim();
+  const email = document.getElementById('m7ProtectionEmail').value.trim().toLowerCase();
+  if (!name || !siteUrl || !apiUrl || !token) throw new Error('กรุณากรอกชื่อเว็บไซต์, URL, API Endpoint และ API Key ให้ครบ');
+  if (!/^https:\/\/.+/i.test(siteUrl) || !/^https:\/\/.+/i.test(apiUrl)) throw new Error('เว็บไซต์และ API ต้องใช้ HTTPS');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('กรุณากรอกอีเมลให้ถูกต้อง');
+  const id = 'site-' + btoa(apiUrl).replace(/[^a-z0-9]/gi, '').slice(0, 18).toLowerCase();
+  return { id, name, siteUrl, apiUrl, token, email };
+}
+function persistM7ProtectionConnector(draft) {
+  const connectors = getM7Connectors().filter(x => x.id !== draft.id);
+  connectors.push({
+    id: draft.id, name: draft.name, siteUrl: draft.siteUrl, apiUrl: draft.apiUrl,
+    createdAt: new Date().toISOString()
+  });
+  safeSetItem(M7_CONNECTORS_KEY, JSON.stringify(connectors));
+  setConnectorToken(draft.id, draft.token);
+  safeSetItem(M7_ACTIVE_CONNECTOR_KEY, draft.id);
+  document.getElementById('connectorApiKey').value = '';
+  renderConnectorList();
+}
+async function setupM7ProtectionConnection() {
+  let draft;
+  try { draft = getM7ProtectionDraft(); }
+  catch (e) { return setM7ProtectionFeedback(e.message, false); }
+  const temp = { id: draft.id, name: draft.name, siteUrl: draft.siteUrl, apiUrl: draft.apiUrl };
+  setConnectorToken(draft.id, draft.token);
+  setM7ProtectionFeedback('กำลังตรวจ API Key และส่งคำขอยืนยันอีเมล...', false);
+  try {
+    const health = await callConnectorApi(temp, '/m7/health');
+    if (!health || health.ok !== true) throw new Error('API health check ไม่ผ่าน');
+    const result = await callConnectorApi(temp, '/m7/protection/setup', {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + draft.token,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({
+        ownerEmail: draft.email,
+        appOrigin: window.location.origin,
+        appPath: window.location.pathname,
+        protectEditor: true,
+        protectPublicLinks: false,
+        issueProtectionLink: true
+      })
+    });
+    sessionStorage.setItem('m7_protection_pending_' + draft.id, JSON.stringify({
+      id: draft.id, name: draft.name, siteUrl: draft.siteUrl, apiUrl: draft.apiUrl,
+      email: draft.email, challengeId: result.challengeId || ''
+    }));
+    if (result.verified === true || result.status === 'verified' || result.active === true) {
+      if (!result.protectionUrl && !result.guardUrl && !result.installUrl) {
+        throw new Error('API ยืนยันอีเมลแล้ว แต่ไม่ได้ส่ง protectionUrl/guardUrl กลับมา');
+      }
+      persistM7ProtectionConnector(draft);
+      showM7ProtectionLink(result.protectionUrl || result.guardUrl || result.installUrl);
+      setM7ProtectionFeedback('ยืนยันอีเมลสำเร็จและเชื่อมต่อ M7 แล้ว หน้าแก้ไขจะถูกป้องกันเมื่อ Backend ใช้ลิงก์/นโยบายนี้จริง ส่วนลิงก์ผลงานยังเปิดได้ตามปกติ', true);
+      sessionStorage.removeItem('m7_protection_pending_' + draft.id);
+    } else if (result.challengeId || result.verificationRequired === true) {
+      document.getElementById('m7ProtectionOtpArea').style.display = 'block';
+      setM7ProtectionFeedback('ส่งรหัสยืนยันไปที่ ' + draft.email + ' แล้ว กรุณากรอกรหัสจากอีเมลเพื่อเปิดใช้งาน', false);
+    } else {
+      throw new Error(result.message || 'API ยังไม่ยืนยันอีเมล กรุณาตรวจสอบการตั้งค่า Backend');
+    }
+  } catch (e) {
+    setM7ProtectionFeedback('เชื่อมต่อไม่สำเร็จ: ' + e.message, false);
+    setConnectorToken(draft.id, '');
+  }
+}
+async function verifyM7ProtectionEmail() {
+  let draft;
+  try { draft = getM7ProtectionDraft(); }
+  catch (e) { return setM7ProtectionFeedback(e.message, false); }
+  let pending = null;
+  try { pending = JSON.parse(sessionStorage.getItem('m7_protection_pending_' + draft.id) || 'null'); } catch (e) {}
+  if (!pending || !pending.challengeId) return setM7ProtectionFeedback('ไม่พบคำขอยืนยัน กรุณากดปุ่มยืนยันอีเมลใหม่', false);
+  const code = document.getElementById('m7ProtectionOtp').value.trim();
+  if (!code) return setM7ProtectionFeedback('กรุณากรอกรหัสยืนยันจากอีเมล', false);
+  setConnectorToken(draft.id, draft.token);
+  try {
+    const result = await callConnectorApi({ id: draft.id, apiUrl: draft.apiUrl }, '/m7/protection/verify', {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + draft.token,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({ challengeId: pending.challengeId, ownerEmail: draft.email, code: code })
+    });
+    if (!(result.verified === true || result.status === 'verified' || result.active === true)) {
+      throw new Error(result.message || 'รหัสยังไม่ผ่านการยืนยัน');
+    }
+    const protectionUrl = result.protectionUrl || result.guardUrl || result.installUrl;
+    if (!protectionUrl) throw new Error('API ไม่ได้ส่งลิงก์ป้องกันกลับมา');
+    persistM7ProtectionConnector(draft);
+    showM7ProtectionLink(protectionUrl);
+    setM7ProtectionFeedback('ยืนยันอีเมลและเชื่อมต่อ M7 สำเร็จแล้ว ลิงก์ผลงานสาธารณะยังไม่ถูกล็อก', true);
+    sessionStorage.removeItem('m7_protection_pending_' + draft.id);
+    document.getElementById('m7ProtectionOtpArea').style.display = 'none';
+  } catch (e) {
+    setM7ProtectionFeedback('ยืนยันไม่สำเร็จ: ' + e.message, false);
+  }
+}
+function showM7ProtectionLink(url) {
+  if (!/^https:\/\/.+/i.test(url || '')) throw new Error('Protection URL ต้องเป็น HTTPS');
+  document.getElementById('m7ProtectionLink').value = url;
+  document.getElementById('m7ProtectionLinkArea').style.display = 'block';
+}
+async function copyM7ProtectionLink() {
+  const value = document.getElementById('m7ProtectionLink').value;
+  if (!value) return;
+  try {
+    await navigator.clipboard.writeText(value);
+    showToast('คัดลอกลิงก์ป้องกันแล้ว');
+  } catch (e) {
+    const input = document.getElementById('m7ProtectionLink');
+    input.focus(); input.select();
+    showToast('เลือกข้อความลิงก์แล้ว กรุณาคัดลอก');
+  }
+}
+
 async function testWebsiteConnector() {
   const name = document.getElementById('connectorName').value.trim();
   const siteUrl = document.getElementById('connectorSiteUrl').value.trim();
