@@ -380,6 +380,7 @@ body.shared-mode iframe#previewFrame {
   <button id="nativeShareBtn" class="btn-info" onclick="shareViaSystem()">📤 แชร์ลิงก์</button>
   <button id="updateLinkBtn" class="btn-success" onclick="saveAndGeneratePublicLink()">💾 บันทึก & อัปเดตลิงก์</button>
   <button class="btn-warning" onclick="openM7Security()">🛡️ ป้องกันการมองเห็น</button>
+  <button class="btn-info" onclick="openM7Vault()">🔐 File Vault</button>
   <button onclick="openModal('shareOptionsModal')">⚙️ ระบบลิงก์</button>
 </div>
 
@@ -568,6 +569,43 @@ body.shared-mode iframe#previewFrame {
 </div>
 
 
+
+
+<!-- M7 Local File Vault: no API required -->
+<div id="m7VaultModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-head">
+      <span>🔐 M7 File Vault — ป้องกันไฟล์ด้วยคีย์ส่วนตัว</span>
+      <button onclick="closeModal('m7VaultModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="info-box">
+        ระบบนี้แยกจาก API ทั้งหมด ใช้การเข้ารหัส AES-GCM ในเบราว์เซอร์ เมื่อสั่งล็อก M7 จะเก็บไฟล์เป็นข้อมูลเข้ารหัสและแสดงจำนวนไฟล์เป็น 0 ในหน้าจัดการ ส่วนลิงก์ผลงานที่สร้างไว้ไม่ถูกเปลี่ยนแปลง
+      </div>
+      <div id="m7VaultStatus" class="success-box">สถานะ: ยังไม่ได้ล็อกไฟล์</div>
+      <div class="field-group">
+        <label>ตั้งคีย์ส่วนตัว (ใช้ครั้งแรก)</label>
+        <input id="m7VaultNewKey" class="input-box" type="password" autocomplete="new-password" placeholder="ตั้งคีย์ที่คาดเดายาก" />
+      </div>
+      <div class="field-group">
+        <label>ยืนยันคีย์ส่วนตัว</label>
+        <input id="m7VaultConfirmKey" class="input-box" type="password" autocomplete="new-password" placeholder="กรอกคีย์เดิมอีกครั้ง" />
+      </div>
+      <button class="btn-primary" style="width:100%;justify-content:center;" onclick="createM7VaultKey()">สร้างคีย์และล็อกไฟล์ทั้งหมด</button>
+      <div class="divider" style="margin:14px 0;"></div>
+      <div class="field-group">
+        <label>ใส่คีย์เพื่อปลดล็อกไฟล์</label>
+        <input id="m7VaultUnlockKey" class="input-box" type="password" autocomplete="current-password" placeholder="ใส่คีย์ส่วนตัวของคุณ" />
+      </div>
+      <button class="btn-success" style="width:100%;justify-content:center;" onclick="unlockM7Vault()">ยืนยันคีย์และเปิดดูไฟล์</button>
+      <button class="btn-warning" style="width:100%;justify-content:center;margin-top:8px;" onclick="lockM7Vault()">ล็อกไฟล์ทันที</button>
+      <div class="info-box">
+        <b>สำคัญ:</b> คีย์จะไม่ถูกส่งไปยัง API และไม่มีปุ่มกู้คืน หากลืมคีย์จะไม่สามารถถอดรหัสไฟล์ได้ ควรเก็บคีย์ไว้อย่างปลอดภัย
+        การล็อกนี้ป้องกันข้อมูลที่เก็บใน M7/เบราว์เซอร์ แต่ไม่สามารถซ่อน source code จากผู้เข้าชมที่เปิดหน้าเว็บได้ และไม่ลบสำเนาที่เคยส่งออกหรือสำรองไว้ก่อนเปิด Vault
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- M7 Private Access & Website Sync Manager -->
 <div id="m7SecurityModal" class="modal-backdrop">
@@ -1980,6 +2018,194 @@ async function onExpiryChanged() {
 // MAIN SAVE & SHORT LINK GENERATOR (Cross-Device Cloud #g= + Expiry)
 // =========================================================================
 
+
+// M7 File Vault — browser-side encryption; no API calls.
+const M7_VAULT_PREFIX = 'm7_file_vault_aesgcm_v1_';
+let m7VaultUnlocked = true;
+let m7VaultKeyMaterial = null;
+
+function m7VaultStorageKey(projectId) {
+  return M7_VAULT_PREFIX + (projectId || 'unsaved');
+}
+function m7VaultStatus(message, good) {
+  const el = document.getElementById('m7VaultStatus');
+  if (!el) return;
+  el.className = good ? 'success-box' : 'info-box';
+  el.textContent = message;
+}
+function openM7Vault() {
+  const vault = safeGetItem(m7VaultStorageKey(currentProjectId));
+  m7VaultStatus(vault ? (m7VaultUnlocked ? 'สถานะ: มี Vault — ปลดล็อกอยู่ในเซสชันนี้' : 'สถานะ: ไฟล์ถูกล็อกและเข้ารหัสแล้ว') : 'สถานะ: ยังไม่ได้สร้าง Vault สำหรับโปรเจกต์นี้', !!vault && m7VaultUnlocked);
+  openModal('m7VaultModal');
+}
+function m7BytesToBase64(bytes) {
+  let binary = '';
+  bytes.forEach(b => binary += String.fromCharCode(b));
+  return btoa(binary);
+}
+function m7Base64ToBytes(value) {
+  const binary = atob(value);
+  return Uint8Array.from(binary, c => c.charCodeAt(0));
+}
+async function m7DeriveVaultKey(passphrase, salt) {
+  if (!window.crypto || !crypto.subtle) throw new Error('เบราว์เซอร์นี้ไม่รองรับ Web Crypto ต้องเปิดผ่าน HTTPS หรือ localhost');
+  const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt: salt, iterations: 310000, hash: 'SHA-256' },
+    material,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  );
+}
+async function m7EncryptVault(passphrase, data) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await m7DeriveVaultKey(passphrase, salt);
+  const plain = new TextEncoder().encode(JSON.stringify(data));
+  const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, plain);
+  return {
+    version: 1,
+    algorithm: 'AES-GCM',
+    kdf: 'PBKDF2-SHA256',
+    iterations: 310000,
+    salt: m7BytesToBase64(salt),
+    iv: m7BytesToBase64(iv),
+    ciphertext: m7BytesToBase64(new Uint8Array(cipher)),
+    fileCount: Object.keys(data.files || {}).length,
+    encryptedAt: new Date().toISOString()
+  };
+}
+async function m7DecryptVault(passphrase, record) {
+  if (!record || record.version !== 1 || record.algorithm !== 'AES-GCM') throw new Error('รูปแบบ Vault ไม่ถูกต้องหรือไม่รองรับ');
+  const key = await m7DeriveVaultKey(passphrase, m7Base64ToBytes(record.salt));
+  const plain = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: m7Base64ToBytes(record.iv) },
+    key,
+    m7Base64ToBytes(record.ciphertext)
+  );
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+async function m7PersistLockedProject() {
+  if (!currentProjectId) return;
+  const existing = await getProjectFromDB(currentProjectId);
+  const record = Object.assign({}, existing || {}, {
+    id: currentProjectId,
+    slug: currentShortSlug,
+    cloudCode: currentCloudCode,
+    name: currentProjectName,
+    files: {},
+    filesLocked: true,
+    vaultVersion: 1,
+    shareUrl: (document.getElementById('shareUrlInput') || {}).value || (existing && existing.shareUrl) || '',
+    updatedAt: new Date().toISOString()
+  });
+  await saveProjectToDB(record);
+  try { syncProjectToAccount(record); } catch (e) {}
+}
+async function createM7VaultKey() {
+  const key = document.getElementById('m7VaultNewKey').value;
+  const confirm = document.getElementById('m7VaultConfirmKey').value;
+  if (!currentProjectId) return m7VaultStatus('กรุณาบันทึกโปรเจกต์และสร้างลิงก์ก่อนตั้ง Vault', false);
+  if (!key || key.length < 10) return m7VaultStatus('คีย์ควรมีอย่างน้อย 10 ตัวอักษร', false);
+  if (key !== confirm) return m7VaultStatus('คีย์ยืนยันไม่ตรงกัน', false);
+  if (!Object.keys(currentFiles || {}).length) return m7VaultStatus('ไม่พบไฟล์ที่กำลังเปิดอยู่ กรุณาปลดล็อก Vault หรือเปิดโปรเจกต์ก่อน', false);
+  try {
+    const encrypted = await m7EncryptVault(key, {
+      projectId: currentProjectId,
+      projectName: currentProjectName,
+      files: currentFiles,
+      selectedPath: selectedPath,
+      savedAt: new Date().toISOString()
+    });
+    safeSetItem(m7VaultStorageKey(currentProjectId), JSON.stringify(encrypted));
+    m7VaultKeyMaterial = key;
+    m7VaultUnlocked = false;
+    currentFiles = {};
+    selectedPath = null;
+    isEditing = false;
+    renderFileList();
+    document.getElementById('currentFileName').textContent = '🔒 ไฟล์ถูกล็อก';
+    document.getElementById('codeViewer').textContent = 'ข้อมูลไฟล์ถูกเข้ารหัสแล้ว ใส่คีย์เพื่อปลดล็อก';
+    document.getElementById('codeEditor').value = '';
+    document.getElementById('mobileFileCount').textContent = '0';
+    await m7PersistLockedProject();
+    document.getElementById('m7VaultNewKey').value = '';
+    document.getElementById('m7VaultConfirmKey').value = '';
+    m7VaultStatus('ล็อกและเข้ารหัสไฟล์แล้ว — จำนวนไฟล์ที่แสดง: 0 — ลิงก์ผลงานเดิมไม่ถูกเปลี่ยน', true);
+    showToast('🔐 เข้ารหัสและล็อกไฟล์แล้ว');
+  } catch (e) {
+    m7VaultStatus('สร้าง Vault ไม่สำเร็จ: ' + e.message, false);
+  }
+}
+async function unlockM7Vault() {
+  const passphrase = document.getElementById('m7VaultUnlockKey').value;
+  if (!passphrase) return m7VaultStatus('กรุณาใส่คีย์ส่วนตัว', false);
+  const raw = safeGetItem(m7VaultStorageKey(currentProjectId));
+  if (!raw) return m7VaultStatus('ไม่พบ Vault ที่บันทึกไว้สำหรับโปรเจกต์นี้', false);
+  try {
+    const decrypted = await m7DecryptVault(passphrase, JSON.parse(raw));
+    if (!decrypted || !decrypted.files || !Object.keys(decrypted.files).length) throw new Error('ข้อมูลไฟล์ใน Vault ว่างเปล่า');
+    currentProjectId = decrypted.projectId || currentProjectId;
+    currentProjectName = decrypted.projectName || currentProjectName;
+    currentFiles = decrypted.files;
+    selectedPath = decrypted.selectedPath && currentFiles[decrypted.selectedPath] ? decrypted.selectedPath : Object.keys(currentFiles)[0];
+    m7VaultKeyMaterial = passphrase;
+    m7VaultUnlocked = true;
+    const existing = await getProjectFromDB(currentProjectId);
+    if (existing) {
+      existing.files = currentFiles;
+      existing.filesLocked = false;
+      delete existing.vaultVersion;
+      existing.updatedAt = new Date().toISOString();
+      await saveProjectToDB(existing);
+      try { syncProjectToAccount(existing); } catch (e) {}
+    }
+    activateWorkspace();
+    renderFileList();
+    if (selectedPath) selectFile(selectedPath);
+    document.getElementById('m7VaultUnlockKey').value = '';
+    m7VaultStatus('ปลดล็อกสำเร็จ — พบ ' + Object.keys(currentFiles).length + ' ไฟล์', true);
+    showToast('🔓 ปลดล็อกไฟล์สำเร็จ');
+  } catch (e) {
+    m7VaultStatus('คีย์ไม่ถูกต้องหรือข้อมูลเสียหาย ไม่ได้เปลี่ยนแปลงไฟล์: ' + e.message, false);
+  }
+}
+async function lockM7Vault() {
+  if (!currentProjectId) return m7VaultStatus('ยังไม่มีโปรเจกต์ที่บันทึกไว้', false);
+  const raw = safeGetItem(m7VaultStorageKey(currentProjectId));
+  if (!raw) return m7VaultStatus('ยังไม่ได้สร้าง Vault ให้โปรเจกต์นี้ กรุณาตั้งคีย์ก่อน', false);
+  if (!m7VaultUnlocked || !Object.keys(currentFiles || {}).length) {
+    m7VaultStatus('ไฟล์ถูกล็อกอยู่แล้ว', true);
+    return;
+  }
+  try {
+    const encrypted = await m7EncryptVault(m7VaultKeyMaterial || document.getElementById('m7VaultNewKey').value, {
+      projectId: currentProjectId,
+      projectName: currentProjectName,
+      files: currentFiles,
+      selectedPath: selectedPath,
+      savedAt: new Date().toISOString()
+    });
+    safeSetItem(m7VaultStorageKey(currentProjectId), JSON.stringify(encrypted));
+    currentFiles = {};
+    selectedPath = null;
+    isEditing = false;
+    m7VaultUnlocked = false;
+    m7VaultKeyMaterial = null;
+    renderFileList();
+    document.getElementById('currentFileName').textContent = '🔒 ไฟล์ถูกล็อก';
+    document.getElementById('codeViewer').textContent = 'ข้อมูลไฟล์ถูกเข้ารหัสแล้ว ใส่คีย์เพื่อปลดล็อก';
+    document.getElementById('codeEditor').value = '';
+    document.getElementById('mobileFileCount').textContent = '0';
+    await m7PersistLockedProject();
+    m7VaultStatus('ล็อกไฟล์แล้ว — จำนวนไฟล์ที่แสดง: 0 — ลิงก์ผลงานเดิมยังคงอยู่', true);
+    showToast('🔐 ล็อกไฟล์แล้ว');
+  } catch (e) {
+    m7VaultStatus('ล็อกไฟล์ไม่สำเร็จ: ' + e.message, false);
+  }
+}
+
 const M7_SECURITY_PREFIX = 'm7_project_security_v1_';
 const M7_FILE_MANIFEST_PREFIX = 'm7_file_manifest_v1_';
 
@@ -2734,11 +2960,23 @@ async function loadSavedIntoEditor(id) {
   currentShortSlug = p.slug || generateShortSlug();
   currentCloudCode = p.cloudCode || null;
   currentProjectName = p.name;
-  currentFiles = p.files;
+  currentFiles = p.files || {};
+  if (p.filesLocked) {
+    currentFiles = {};
+    m7VaultUnlocked = false;
+    m7VaultKeyMaterial = null;
+    selectedPath = null;
+  }
   if (p.security) saveM7ProjectSecurityLocal(p.security);
   document.getElementById('linkExpirySelect').value = p.expiryMode || 'perm';
   closeModal('savedModal');
   activateWorkspace();
+  if (p.filesLocked) {
+    document.getElementById('currentFileName').textContent = '🔒 ไฟล์ถูกล็อก — เปิด File Vault เพื่อใส่คีย์';
+    document.getElementById('codeViewer').textContent = 'ข้อมูลไฟล์ถูกเข้ารหัสแล้ว ใส่คีย์เพื่อปลดล็อก';
+    document.getElementById('mobileFileCount').textContent = '0';
+    renderFileList();
+  }
   document.getElementById('shareUrlInput').value = p.shareUrl;
   try { const hashPart = p.shareUrl.includes('#') ? p.shareUrl.slice(p.shareUrl.indexOf('#')) : ''; if (hashPart && window.location.protocol.startsWith('http')) history.replaceState(null, '', hashPart); } catch (e) {}
 }
